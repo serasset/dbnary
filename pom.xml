@@ -298,7 +298,7 @@
       <dependency>
         <groupId>info.bliki.wiki</groupId>
         <artifactId>bliki-core</artifactId>
-        <version>3.1.18G</version>
+        <version>3.1.19G</version>
       </dependency>
 
       <!-- Misc -->

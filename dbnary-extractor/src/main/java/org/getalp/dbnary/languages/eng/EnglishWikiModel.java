@@ -72,15 +72,22 @@ public class EnglishWikiModel extends EnglishLikeModulesPatcherWikiModel {
       // mode avoid an error while compiling the module as debug is not available in our execution
       // environment — patch it
       // July 2025: now defined in Module/parameters/track
-      return getAndPatchModule(parsedPagename, map, t -> t.replaceAll("local\\s+traceback\\s*=\\s*debug.traceback\n", //
-          "local function traceback() \n" //
-              + " return \"\"\n" //
-              + "end\n"));
+      // Module:parameters/track only does tracking: stub it with a NOP, patch it if no stub
+      String resource = loadStubResource("nop_module.lua");
+      return null != resource ? resource
+          : getAndPatchModule(parsedPagename, map, t -> t.replaceAll("local\\s+traceback\\s*=\\s*debug.traceback\n", //
+              "local function traceback() \n" //
+                  + " return \"\"\n" //
+                  + "end\n"));
     } else if (parsedPagename.namespace.isType(NamespaceCode.MODULE_NAMESPACE_KEY) && parsedPagename.pagename.equals("table/getUnprotectedMetatable")) {
       // December 2024: Module:table/getUnprotectedMetatable queries debug which is nil
       // in our environment — patch it
       return getAndPatchModule(parsedPagename, map, t -> t.replaceAll("local _getmetatable = debug.getmetatable\n", //
           "local _getmetatable = nil\n"));
+    } else if (parsedPagename.namespace.isType(NamespaceCode.MODULE_NAMESPACE_KEY) && parsedPagename.pagename.equals("debug/track")) {
+      // Module:debug/track only does tracking: stub it with a NOP
+      String resource = loadStubResource("nop_module.lua");
+      return null == resource ? super.getRawWikiContent(parsedPagename, map) : resource;
     } else if (parsedPagename.namespace.isType(NamespaceCode.MODULE_NAMESPACE_KEY) && parsedPagename.pagename.equals("checkparams")) {
       String resource = loadStubResource("checkparams.lua");
       return null == resource ? super.getRawWikiContent(parsedPagename, map) : resource;

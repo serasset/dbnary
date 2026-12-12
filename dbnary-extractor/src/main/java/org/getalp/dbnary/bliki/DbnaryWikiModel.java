@@ -11,6 +11,7 @@ import info.bliki.wiki.tags.HTMLTag;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -91,6 +92,14 @@ public class DbnaryWikiModel extends WikiModel {
       String name;
       if (null == rawText && !(name = parsedPagename.pagename.trim()).equals(parsedPagename.pagename)) {
         rawText = wi.getTextOfPageWithRedirects(parsedPagename.namespace + ":" + name);
+      }
+      // bliki merges some wiktionary namespaces into a differently named one (e.g. Appendix into
+      // Portal, Reconstruction into Draft): try the aliases, as the dump uses the wiki's own name
+      for (Iterator<String> it = parsedPagename.namespace.getTexts().iterator(); null == rawText && it.hasNext();) {
+        String alias = it.next();
+        if (!alias.isEmpty()) {
+          rawText = wi.getTextOfPageWithRedirects(alias.replace('_', ' ') + ":" + parsedPagename.pagename);
+        }
       }
       if (parsedPagename.namespace.isType(NamespaceCode.TEMPLATE_NAMESPACE_KEY)) {
         rawText = prepareForTransclusion(rawText);

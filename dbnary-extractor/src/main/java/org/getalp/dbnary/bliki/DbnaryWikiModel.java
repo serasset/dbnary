@@ -7,11 +7,11 @@ import info.bliki.wiki.model.Configuration;
 import info.bliki.wiki.model.WikiModel;
 import info.bliki.wiki.model.WikiModelContentException;
 import info.bliki.wiki.namespaces.INamespace.NamespaceCode;
+import info.bliki.wiki.namespaces.Namespace;
 import info.bliki.wiki.tags.HTMLTag;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -38,8 +38,26 @@ public class DbnaryWikiModel extends WikiModel {
     // This tag is used at least in French Morphology templates.
     conf.addTokenTag("bdi", new HTMLTag("bdi"));
     conf.addTokenTag("templatestyles", new HTMLTag("templatestyles"));
-    super(conf, locale, imageBaseURL, linkBaseURL);
+    super(conf, locale, siteNamespace(wi, locale), imageBaseURL, linkBaseURL);
     this.wi = wi;
+  }
+
+  /**
+   * The namespace table of the wiki: bliki's localised table with the dump's siteinfo applied (or,
+   * when the page source has none, bliki's site profile for this wiktionary, if any).
+   */
+  static Namespace siteNamespace(WiktionaryPageSource wi, Locale locale) {
+    Namespace namespace = new Namespace(locale);
+    Map<Integer, String> site = null == wi ? Map.of() : wi.getSiteNamespaces();
+    if (site.isEmpty()) {
+      try {
+        site = Namespace.siteProfile(locale.getLanguage() + "wiktionary");
+      } catch (IllegalArgumentException e) {
+        return namespace;
+      }
+    }
+    namespace.applySiteNamespaces(site);
+    return namespace;
   }
 
   protected String expandWikiCode(String wikicode) {
@@ -92,14 +110,6 @@ public class DbnaryWikiModel extends WikiModel {
       String name;
       if (null == rawText && !(name = parsedPagename.pagename.trim()).equals(parsedPagename.pagename)) {
         rawText = wi.getTextOfPageWithRedirects(parsedPagename.namespace + ":" + name);
-      }
-      // bliki merges some wiktionary namespaces into a differently named one (e.g. Appendix into
-      // Portal, Reconstruction into Draft): try the aliases, as the dump uses the wiki's own name
-      for (Iterator<String> it = parsedPagename.namespace.getTexts().iterator(); null == rawText && it.hasNext();) {
-        String alias = it.next();
-        if (!alias.isEmpty()) {
-          rawText = wi.getTextOfPageWithRedirects(alias.replace('_', ' ') + ":" + parsedPagename.pagename);
-        }
       }
       if (parsedPagename.namespace.isType(NamespaceCode.TEMPLATE_NAMESPACE_KEY)) {
         rawText = prepareForTransclusion(rawText);

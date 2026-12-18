@@ -3,6 +3,7 @@ package org.getalp.dbnary.languages.jpn;
 import info.bliki.wiki.filter.ParsedPageName;
 import info.bliki.wiki.filter.PlainTextConverter;
 import info.bliki.wiki.model.WikiModelContentException;
+import info.bliki.wiki.namespaces.INamespace.NamespaceCode;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Map;
@@ -47,7 +48,7 @@ public class JapaneseDefinitionExtractorWikiModel extends DbnaryWikiModel {
   @Override
   public String getRawWikiContent(ParsedPageName parsedPagename, Map<String, String> map) throws WikiModelContentException {
     // BUGFIX for incorrect gwtwiki invocation of module User:Codecat/isValidPagename
-    if (parsedPagename.namespace.toString().equals("User") && parsedPagename.pagename.equals("CodeCat/isValidPageName")) {
+    if (parsedPagename.namespace.isType(NamespaceCode.USER_NAMESPACE_KEY) && parsedPagename.pagename.equals("CodeCat/isValidPageName")) {
       return getRawWikiContent(new ParsedPageName(this.getNamespace().getModule(), "User:" + parsedPagename.pagename, true), map);
     }
     return super.getRawWikiContent(parsedPagename, map);

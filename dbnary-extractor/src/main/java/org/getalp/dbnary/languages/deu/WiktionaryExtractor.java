@@ -593,6 +593,13 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
 
   protected Resource globalGloss = null;
 
+  // the lemma of a translation template is a link target: drop its #anchor (e.g. "zig#zig
+  // (Französisch)")
+  static String linkTarget(String lemma) {
+    int anchor = null == lemma ? -1 : lemma.indexOf('#');
+    return anchor < 0 ? lemma : lemma.substring(0, anchor).trim();
+  }
+
   private void extractTranslations(int startOffset, int endOffset) {
     WikiText wt = new WikiText(getWiktionaryPageName(), pageContent, startOffset, endOffset);
     List<? extends Token> toks = wt.wikiTokens();
@@ -695,7 +702,7 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
           case "Ü":
           case "Ü?":
             lg = GermanLangToCode.threeLettersCode(LangTools.normalize(t.getParsedArgs().get("1")));
-            lemma = t.getParsedArgs().get("2");
+            lemma = linkTarget(t.getParsedArgs().get("2"));
             linkText = t.getParsedArgs().get("3");
             usage = null;
             if (null != linkText) {
@@ -708,7 +715,7 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
           case "Üt":
           case "Üt?":
             lg = GermanLangToCode.threeLettersCode(LangTools.normalize(t.getParsedArgs().get("1")));
-            lemma = t.getParsedArgs().get("2");
+            lemma = linkTarget(t.getParsedArgs().get("2"));
             String transcript = t.getParsedArgs().get("3");
             linkText = t.getParsedArgs().get("4");
             usage = null;
@@ -725,7 +732,7 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
           case "Üxx4":
           case "Üxx4?":
             lg = GermanLangToCode.threeLettersCode(LangTools.normalize(t.getParsedArgs().get("1")));
-            lemma = t.getParsedArgs().get("2");
+            lemma = linkTarget(t.getParsedArgs().get("2"));
             linkText = t.getParsedArgs().get("3");
             vocalization = t.getParsedArgs().get("v");
             transcript = t.getParsedArgs().get("d");
@@ -750,7 +757,7 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
           case "Üxx5":
           case "Üxx5?":
             lg = GermanLangToCode.threeLettersCode(LangTools.normalize(t.getParsedArgs().get("1")));
-            lemma = t.getParsedArgs().get("3");
+            lemma = linkTarget(t.getParsedArgs().get("3"));
             vocalization = t.getParsedArgs().get("4");
             transcript = t.getParsedArgs().get("2");
             usage = null;

@@ -2,11 +2,10 @@ package org.getalp.wiktionary;
 
 import static java.nio.file.StandardOpenOption.CREATE;
 import static java.nio.file.StandardOpenOption.READ;
+import static java.nio.file.StandardOpenOption.TRUNCATE_EXISTING;
 import static java.nio.file.StandardOpenOption.WRITE;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.channels.SeekableByteChannel;
@@ -18,7 +17,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import net.sf.ehcache.CacheManager;
@@ -46,7 +44,7 @@ public class WiktionaryIndex implements WiktionaryPageSource {
   // than one WiktionaryIndexer per wiktionary language.
 
   private static final double AVERAGE_PAGE_SIZE = 730.; // figure taken from French Wiktionary
-  private static final String INDEX_SIGNATURE = "Wkt!01";
+  private static final String INDEX_SIGNATURE = "Wkt!02"; // 02: siteinfo namespaces before the page map
 
   Path dump;
   Path index;
@@ -67,16 +65,6 @@ public class WiktionaryIndex implements WiktionaryPageSource {
    */
   public static Path indexFile(Path dump) {
     return dump.resolveSibling(dump.getFileName() + ".idx");
-  }
-
-  /**
-   * returns Path of the file holding the siteinfo namespace table of the passed dump.
-   *
-   * @param dump Path refering to the dump file.
-   * @return the Path refering to the namespaces file.
-   */
-  public static Path namespacesFile(Path dump) {
-    return dump.resolveSibling(dump.getFileName() + ".namespaces.properties");
   }
 
   /**
@@ -196,12 +184,30 @@ public class WiktionaryIndex implements WiktionaryPageSource {
   }
 
   private void dumpIndex() throws WiktionaryIndexerException {
-    try (FileChannel fc = FileChannel.open(index, WRITE, CREATE)) {
+    try (FileChannel fc = FileChannel.open(index, WRITE, CREATE, TRUNCATE_EXISTING)) {
 
       ByteBuffer buf = ByteBuffer.allocate(4098);
 
       // Write index signature out.write(...)
       buf.put(INDEX_SIGNATURE.getBytes(StandardCharsets.UTF_8));
+      // siteinfo namespaces: 2 ints and the name --> name.length + 8 bytes
+      buf.putInt(siteNamespaces.size());
+      for (Map.Entry<Integer, String> entry : siteNamespaces.entrySet()) {
+        byte[] name = entry.getValue().getBytes(StandardCharsets.UTF_8);
+        if (buf.remaining() < name.length + 8) {
+          buf.flip();
+          fc.write(buf);
+          buf.clear();
+        }
+        buf.putInt(entry.getKey());
+        buf.putInt(name.length);
+        buf.put(name);
+      }
+      if (buf.remaining() < 4) {
+        buf.flip();
+        fc.write(buf);
+        buf.clear();
+      }
       buf.putInt(map.size());
       for (Map.Entry<String, OffsetValue> entry : map.entrySet()) {
         byte[] bk = entry.getKey().getBytes(StandardCharsets.UTF_8);
@@ -241,11 +247,29 @@ public class WiktionaryIndex implements WiktionaryPageSource {
       buf.flip();
       byte[] signature = INDEX_SIGNATURE.getBytes(StandardCharsets.UTF_8);
       buf.get(signature, 0, signature.length);
+      byte[] bk = new byte[2048]; // We assume that no entry title (or namespace) is longer than 2048
 
+      int nsSize = buf.getInt();
+      siteNamespaces = new TreeMap<>();
+      for (int i = 0; i < nsSize; i++) {
+        if (buf.remaining() < 8) { // 2 ints
+          readNextChunk(fc, buf);
+        }
+        int key = buf.getInt();
+        int nSize = buf.getInt();
+        if (buf.remaining() < nSize + 4) { // the name and the next int
+          readNextChunk(fc, buf);
+        }
+        buf.get(bk, 0, nSize);
+        siteNamespaces.put(key, new String(bk, 0, nSize, StandardCharsets.UTF_8));
+      }
+
+      if (buf.remaining() < 4) {
+        readNextChunk(fc, buf);
+      }
       int mapSize = buf.getInt();
 
       map = new HashMap<>((int) (mapSize / .75));
-      byte[] bk = new byte[2048]; // We assume that no entry title is longer than 2048
 
       for (int i = 0; i < mapSize; i++) {
         // First read the next entry size
@@ -289,7 +313,6 @@ public class WiktionaryIndex implements WiktionaryPageSource {
     map = new HashMap<>(initialCapacity);
     siteNamespaces = new TreeMap<>();
     WiktionaryIndexer.createIndex(dump, map, siteNamespaces);
-    saveSiteNamespaces();
     long starttime = System.currentTimeMillis();
     log.info("Dumping index...");
     this.dumpIndex();
@@ -298,48 +321,12 @@ public class WiktionaryIndex implements WiktionaryPageSource {
   }
 
   /**
-   * The namespace table (number to local name) found in the siteinfo of the dump. It is saved next to
-   * the index; for an index built before that file existed, it is read from the dump header once.
+   * The namespace table (number to local name) found in the siteinfo of the dump, stored in the
+   * index.
    */
   @Override
   public Map<Integer, String> getSiteNamespaces() {
-    if (siteNamespaces == null) {
-      siteNamespaces = loadSiteNamespaces();
-    }
     return siteNamespaces;
-  }
-
-  private Map<Integer, String> loadSiteNamespaces() {
-    Path file = namespacesFile(dump);
-    if (Files.isReadable(file)) {
-      Properties props = new Properties();
-      try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-        props.load(r);
-        Map<Integer, String> namespaces = new TreeMap<>();
-        props.stringPropertyNames().forEach(k -> namespaces.put(Integer.valueOf(k), props.getProperty(k)));
-        return namespaces;
-      } catch (IOException | NumberFormatException e) {
-        log.warn("Could not read namespaces file {}, reading the dump header instead", file, e);
-      }
-    }
-    try {
-      siteNamespaces = WiktionaryIndexer.readSiteNamespaces(dump);
-      saveSiteNamespaces();
-      return siteNamespaces;
-    } catch (WiktionaryIndexerException e) {
-      log.warn("Could not read the siteinfo namespaces of {}", dump, e);
-      return Map.of();
-    }
-  }
-
-  private void saveSiteNamespaces() {
-    Properties props = new Properties();
-    siteNamespaces.forEach((k, v) -> props.setProperty(k.toString(), v));
-    try (Writer w = Files.newBufferedWriter(namespacesFile(dump), StandardCharsets.UTF_8)) {
-      props.store(w, "siteinfo namespaces of " + dump.getFileName());
-    } catch (IOException e) {
-      log.warn("Could not save the siteinfo namespaces of {}", dump, e);
-    }
   }
 
   public String get(String key) {

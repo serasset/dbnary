@@ -4,7 +4,6 @@ import java.io.File;
 import java.io.StringReader;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.TreeMap;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
@@ -40,15 +39,9 @@ public class WiktionaryIndexer {
    * Reads the namespace table (number to local name) of the dump's siteinfo, stopping at the first
    * page.
    */
-  public static Map<Integer, String> readSiteNamespaces(Path dump) throws WiktionaryIndexerException {
-    Map<Integer, String> namespaces = new TreeMap<>();
-    createIndex(dump, null, namespaces);
-    return namespaces;
-  }
-
   /**
-   * Indexes the pages of the dump into map (if not null) and collects the siteinfo namespace table
-   * into siteNamespaces (if not null). With a null map, parsing stops at the first page.
+   * Indexes the pages of the dump into map and collects the siteinfo namespace table into
+   * siteNamespaces.
    */
   public static void createIndex(Path dump, Map<String, OffsetValue> map, Map<Integer, String> siteNamespaces) throws WiktionaryIndexerException {
 
@@ -68,13 +61,10 @@ public class WiktionaryIndexer {
       String title = "";
       while (xmlr.hasNext()) {
         xmlr.next();
-        if (nbPages == 0 && siteNamespaces != null && xmlr.isStartElement() && xmlr.getLocalName().equals(namespaceTag)) {
+        if (nbPages == 0 && xmlr.isStartElement() && xmlr.getLocalName().equals(namespaceTag)) {
           String key = xmlr.getAttributeValue(null, "key");
           siteNamespaces.put(Integer.valueOf(key), xmlr.getElementText());
         } else if (xmlr.isStartElement() && xmlr.getLocalName().equals(pageTag)) {
-          if (map == null) {
-            break;
-          }
           boffset = xmlr.getLocationInfo().getStartingCharOffset();
           title = "";
           nbPages++;

@@ -55,7 +55,11 @@ public class EnglishLikeModulesPatcherWikiModel extends DbnaryWikiModel {
           // This is problematic here as we compile lua code (hence the limit, while interpreted lua
           // seems not to bear the same issue)
           // we fix it by a hack that replace the local functions with global functions
-          return getAndPatchModule(parsedPagename, map, t -> t.replace("\nlocal function ", "\nfunction "));
+          // A date that #time cannot parse (e.g. "a.1642", "March 23, 1658-9") raises an error and
+          // the whole citation is lost: keep the raw date string instead (#183)
+          return getAndPatchModule(parsedPagename, map, t -> t.replace("\nlocal function ", "\nfunction "),
+              t -> t.replaceFirst("(?s)(local ok, date = pcall\\(language\\.formatDate, language, code, timestamp\\)\\s*if ok then\\s*return date\\s*else)",
+                  "$1 do return tostring(timestamp) end"));
         case "parameters":
         case "table/compare":
           return getAndPatchModule(parsedPagename, map, t -> t.replaceAll("local\\s+traceback\\s*=\\s*debug.traceback\n", //

@@ -19,13 +19,14 @@ askpass=false
 password=''
 verbose=false
 FORCE=false
+SKIPINDEX=false
 DBNARY_USER_CONFIG_DIR="$HOME/.dbnary/"
 DBNARY_ONTOLEX=$HOME/develop/wiktionary/extracts/ontolex
 VIRTUOSODBLOCATION=/var/lib/virtuoso-opensource-7/
 TEMPORARYPREFIX=/var/tmp/
 
 function show_help() {
-  echo "USAGE: $0 [-hvPf] [-p password] [-P] [-d dir] [-c config] [-e ontolexdir] [-t tmp]"
+  echo "USAGE: $0 [-hvPfI] [-p password] [-P] [-d dir] [-c config] [-e ontolexdir] [-t tmp]"
   echo "OPTIONS:"
   echo "      h: display this help message."
   echo "      c: use provided value as the configuration directory (default value = $DBNARY_USER_CONFIG_DIR)."
@@ -36,10 +37,11 @@ function show_help() {
   echo "      p: use provided password as the db password (default: password will be asked interactively)."
   echo "      P: asks for a db password interactively (default: true if password is not provided)."
   echo "      f: force the database preparation even if the current dump is already deployed."
+  echo "      I: skip the full text indexing phase (prints the isql commands to run it later)."
   echo "      v: uses verbose output."
 }
 
-while getopts "h?fp:Pvc:e:t:d:" opt; do
+while getopts "h?fIp:Pvc:e:t:d:" opt; do
   case "$opt" in
   h | \?)
     show_help
@@ -68,6 +70,10 @@ while getopts "h?fp:Pvc:e:t:d:" opt; do
     ;;
   f)
     FORCE=true
+    ;;
+  I)
+    SKIPINDEX=true
+    ;;
   esac
 done
 
@@ -420,7 +426,9 @@ echoln "========================================================" ;
 
 sparql SELECT COUNT(*) WHERE { ?s ?p ?o } ;
 sparql SELECT ?g COUNT(*) { GRAPH ?g {?s ?p ?o.} } GROUP BY ?g ORDER BY DESC 2;
+END
 
+INDEXING_SQL=$(cat <<'END'
 echoln "========================================================" ;
 echoln "=== Beginning full text indexing on loaded graphs    ===" ;
 echoln "========================================================" ;
@@ -440,8 +448,15 @@ checkpoint;
 commit WORK;
 checkpoint;
 echoln "=== Indexing done                                    ===" ;
-
 END
+)
+
+if [ "$SKIPINDEX" = true ]; then
+  echo "Skipping full text indexing (-I). To run it later, pass the following commands to isql $SERVERPORT dba:"
+  echo "$INDEXING_SQL"
+else
+  isql $SERVERPORT dba "$password" <<<"$INDEXING_SQL"
+fi
 
 ## Expand data by linking lexical entries when there is no homonymy
 ## TODO: do it at extraction post processing using JENA on the TDB, so that it may be possible

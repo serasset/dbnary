@@ -320,7 +320,7 @@ DB.DBA.XML_SET_NS_DECL ('dbnstats', 'http://kaiko.getalp.org/dbnary/statistics/'
 
 -- Allow for federated queries through DBnary end point
 GRANT "SPARQL_LOAD_SERVICE_DATA" to "SPARQL";
-REVOKE "SPARQL_SPONGE" FROM "SPARQL";
+-- REVOKE "SPARQL_SPONGE" FROM "SPARQL"; -- In a fresh DB, this right should not be already granted, so non revokable.
 GRANT "SPARQL_SELECT_FED" TO "SPARQL";
 -- Temporary fix for virtuoso bug #1094
 DB.DBA.RDF_DEFAULT_USER_PERMS_SET ('nobody', 7);
@@ -329,7 +329,7 @@ checkpoint;
 -- Load Core ontologies
 SPARQL LOAD <http://www.lexinfo.net/ontology/2.0/lexinfo#> into graph <http://kaiko.getalp.org/datamodel>;
 SPARQL LOAD <http://purl.org/dc/terms/> into graph <http://kaiko.getalp.org/datamodel>;
-SPARQL LOAD <http://lemon-model.net/lemon> into graph <http://kaiko.getalp.org/datamodel>;
+SPARQL LOAD <https://lemon-model.net/lemon.rdf> into graph <http://kaiko.getalp.org/datamodel>;
 SPARQL LOAD <http://www.w3.org/ns/lemon/ontolex> into graph <http://kaiko.getalp.org/datamodel>;
 SPARQL LOAD <http://www.w3.org/ns/lemon/vartrans> into graph <http://kaiko.getalp.org/datamodel>;
 SPARQL LOAD <http://www.w3.org/ns/lemon/lime> into graph <http://kaiko.getalp.org/datamodel>;

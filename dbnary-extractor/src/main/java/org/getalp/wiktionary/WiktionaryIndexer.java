@@ -15,6 +15,7 @@ public class WiktionaryIndexer {
 
   public static final String pageTag = "page";
   public static final String titleTag = "title";
+  public static final String namespaceTag = "namespace";
 
   public static final XMLInputFactory2 xmlif;
 
@@ -31,6 +32,18 @@ public class WiktionaryIndexer {
   }
 
   public static void createIndex(Path dump, Map<String, OffsetValue> map) throws WiktionaryIndexerException {
+    createIndex(dump, map, null);
+  }
+
+  /**
+   * Reads the namespace table (number to local name) of the dump's siteinfo, stopping at the first
+   * page.
+   */
+  /**
+   * Indexes the pages of the dump into map and collects the siteinfo namespace table into
+   * siteNamespaces.
+   */
+  public static void createIndex(Path dump, Map<String, OffsetValue> map, Map<Integer, String> siteNamespaces) throws WiktionaryIndexerException {
 
     // create new XMLStreamReader
 
@@ -48,7 +61,10 @@ public class WiktionaryIndexer {
       String title = "";
       while (xmlr.hasNext()) {
         xmlr.next();
-        if (xmlr.isStartElement() && xmlr.getLocalName().equals(pageTag)) {
+        if (nbPages == 0 && xmlr.isStartElement() && xmlr.getLocalName().equals(namespaceTag)) {
+          String key = xmlr.getAttributeValue(null, "key");
+          siteNamespaces.put(Integer.valueOf(key), xmlr.getElementText());
+        } else if (xmlr.isStartElement() && xmlr.getLocalName().equals(pageTag)) {
           boffset = xmlr.getLocationInfo().getStartingCharOffset();
           title = "";
           nbPages++;

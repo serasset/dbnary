@@ -2,6 +2,7 @@ package org.getalp.wiktionary;
 
 import static java.nio.file.StandardOpenOption.CREATE;
 import static java.nio.file.StandardOpenOption.READ;
+import static java.nio.file.StandardOpenOption.TRUNCATE_EXISTING;
 import static java.nio.file.StandardOpenOption.WRITE;
 
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import net.sf.ehcache.CacheManager;
 import net.sf.ehcache.Ehcache;
@@ -42,12 +44,13 @@ public class WiktionaryIndex implements WiktionaryPageSource {
   // than one WiktionaryIndexer per wiktionary language.
 
   private static final double AVERAGE_PAGE_SIZE = 730.; // figure taken from French Wiktionary
-  private static final String INDEX_SIGNATURE = "Wkt!01";
+  private static final String INDEX_SIGNATURE = "Wkt!02"; // 02: siteinfo namespaces before the page map
 
   Path dump;
   Path index;
   Charset encoding;
   HashMap<String, OffsetValue> map;
+  Map<Integer, String> siteNamespaces;
   SeekableByteChannel xmlf;
 
   private final boolean fallbackToLiveWiki;
@@ -181,12 +184,30 @@ public class WiktionaryIndex implements WiktionaryPageSource {
   }
 
   private void dumpIndex() throws WiktionaryIndexerException {
-    try (FileChannel fc = FileChannel.open(index, WRITE, CREATE)) {
+    try (FileChannel fc = FileChannel.open(index, WRITE, CREATE, TRUNCATE_EXISTING)) {
 
       ByteBuffer buf = ByteBuffer.allocate(4098);
 
       // Write index signature out.write(...)
       buf.put(INDEX_SIGNATURE.getBytes(StandardCharsets.UTF_8));
+      // siteinfo namespaces: 2 ints and the name --> name.length + 8 bytes
+      buf.putInt(siteNamespaces.size());
+      for (Map.Entry<Integer, String> entry : siteNamespaces.entrySet()) {
+        byte[] name = entry.getValue().getBytes(StandardCharsets.UTF_8);
+        if (buf.remaining() < name.length + 8) {
+          buf.flip();
+          fc.write(buf);
+          buf.clear();
+        }
+        buf.putInt(entry.getKey());
+        buf.putInt(name.length);
+        buf.put(name);
+      }
+      if (buf.remaining() < 4) {
+        buf.flip();
+        fc.write(buf);
+        buf.clear();
+      }
       buf.putInt(map.size());
       for (Map.Entry<String, OffsetValue> entry : map.entrySet()) {
         byte[] bk = entry.getKey().getBytes(StandardCharsets.UTF_8);
@@ -226,11 +247,29 @@ public class WiktionaryIndex implements WiktionaryPageSource {
       buf.flip();
       byte[] signature = INDEX_SIGNATURE.getBytes(StandardCharsets.UTF_8);
       buf.get(signature, 0, signature.length);
+      byte[] bk = new byte[2048]; // We assume that no entry title (or namespace) is longer than 2048
 
+      int nsSize = buf.getInt();
+      siteNamespaces = new TreeMap<>();
+      for (int i = 0; i < nsSize; i++) {
+        if (buf.remaining() < 8) { // 2 ints
+          readNextChunk(fc, buf);
+        }
+        int key = buf.getInt();
+        int nSize = buf.getInt();
+        if (buf.remaining() < nSize + 4) { // the name and the next int
+          readNextChunk(fc, buf);
+        }
+        buf.get(bk, 0, nSize);
+        siteNamespaces.put(key, new String(bk, 0, nSize, StandardCharsets.UTF_8));
+      }
+
+      if (buf.remaining() < 4) {
+        readNextChunk(fc, buf);
+      }
       int mapSize = buf.getInt();
 
       map = new HashMap<>((int) (mapSize / .75));
-      byte[] bk = new byte[2048]; // We assume that no entry title is longer than 2048
 
       for (int i = 0; i < mapSize; i++) {
         // First read the next entry size
@@ -272,12 +311,22 @@ public class WiktionaryIndex implements WiktionaryPageSource {
       throw new WiktionaryIndexerException(e);
     }
     map = new HashMap<>(initialCapacity);
-    WiktionaryIndexer.createIndex(dump, map);
+    siteNamespaces = new TreeMap<>();
+    WiktionaryIndexer.createIndex(dump, map, siteNamespaces);
     long starttime = System.currentTimeMillis();
     log.info("Dumping index...");
     this.dumpIndex();
     long endtime = System.currentTimeMillis();
     log.info(" Dumping index Time = {}; ", (endtime - starttime));
+  }
+
+  /**
+   * The namespace table (number to local name) found in the siteinfo of the dump, stored in the
+   * index.
+   */
+  @Override
+  public Map<Integer, String> getSiteNamespaces() {
+    return siteNamespaces;
   }
 
   public String get(String key) {

@@ -81,6 +81,8 @@ VIRTUOSODAEMON=virtuoso-t
 SERVERPORT=1112
 SSLSERVERPORT=2112
 WEBSERVERPORT=8989
+## number of parallel bulk loaders (rdf_loader_run), at most nb_cores / 2.5
+LOADERS=${LOADERS:-3}
 VIRTUOSO_PLUGINS_HOSTING=/usr/lib/virtuoso-opensource-7/hosting
 VAD_INSTALL_DIR=/usr/share/virtuoso-opensource-7/vad/
 VSP_INSTALL_DIR=/var/lib/virtuoso-opensource-7/vsp/
@@ -282,45 +284,43 @@ fi
 # TODO: use a fixed dataset dir for dataset outside of dbnary latest folder.
 (
   shopt -s nullglob
-  files=("${DATASETDIR}"/*.ttl)
+  files=("${DATASETDIR}"/*.ttl.bz2)
   if [[ "${#files[@]}" -gt 0 ]]; then
     echo >&2 "Dataset already exists and is not empty, assuming its content is up to date."
   else
-    echo >&2 "Copying and expanding latest extracts."
+    echo >&2 "Copying latest extracts (Virtuoso >= 7.2.2 loads .bz2 files directly)."
     ## Ontolex normal dumps
     cp ${DBNARYLATEST}/*.ttl.bz2 "$DATASETDIR"
     ## Add all (including older) statistics files so that the whole datacube is available in the DB.
     cp ${DBNARY_ONTOLEX}/??/??_dbnary_statistics_*.ttl.bz2 "$DATASETDIR"
-    ## TODO: expand Disambiguated translations + foreign data ? + etymology
-    pushd "$DATASETDIR"
-    # Decompress in parallel
-    find ./*.ttl.bz2 -print0 | xargs -0 -n 1 -P 6 bunzip2
+    ## TODO: add Disambiguated translations + foreign data ? + etymology
   fi
 )
 
 ## create the .graph files for all files in datasetdir
+## the bulk loader looks for foo.ttl.graph (compression suffix stripped) for foo.ttl.bz2
 langRegex2='(..)_([^_]*)_(.*)'
 langRegex3='(...)_([^_]*)_(.*)'
 statsRegex2='(..)_(.*)_statistics(.*)'
 exolexRegex2='(..)_([^_]*)_exolex_(.*)'
-for f in $DATASETDIR/*.ttl; do
+for f in $DATASETDIR/*.ttl.bz2; do
   if [[ $f =~ $statsRegex2 ]]; then
     lg2=${BASH_REMATCH[1]}
-    echo "http://kaiko.getalp.org/statistics" >"$f.graph"
+    echo "http://kaiko.getalp.org/statistics" >"${f%.bz2}.graph"
   elif [[ $f =~ $exolexRegex2 ]]; then
     lg2=${BASH_REMATCH[1]}
     graph=${BASH_REMATCH[2]}
     lg3=${iso3Lang[$lg2]}
-    echo "http://kaiko.getalp.org/$graph/${lg3}_exolex" >"$f.graph"
+    echo "http://kaiko.getalp.org/$graph/${lg3}_exolex" >"${f%.bz2}.graph"
   elif [[ $f =~ $langRegex2 ]]; then
     lg2=${BASH_REMATCH[1]}
     graph=${BASH_REMATCH[2]}
     lg3=${iso3Lang[$lg2]}
-    echo "http://kaiko.getalp.org/$graph/$lg3" >"$f.graph"
+    echo "http://kaiko.getalp.org/$graph/$lg3" >"${f%.bz2}.graph"
   elif [[ $f =~ $langRegex3 ]]; then
     lg3=${BASH_REMATCH[1]}
     graph=${BASH_REMATCH[2]}
-    echo "http://kaiko.getalp.org/$graph/$lg3" >"$f.graph"
+    echo "http://kaiko.getalp.org/$graph/$lg3" >"${f%.bz2}.graph"
   fi
 done
 
@@ -366,7 +366,7 @@ END
 
 echo "Reconnecting to the DB to load all data."
 isql $SERVERPORT dba "$password" <<END
-ld_dir ('$DATASETDIR', '*.ttl', 'http://kaiko.getalp.org/dbnary');
+ld_dir ('$DATASETDIR', '%.ttl.bz2', 'http://kaiko.getalp.org/dbnary');
 
 -- do the following to see which files were registered to be added:
 SELECT * FROM DB.DBA.LOAD_LIST;
@@ -375,8 +375,18 @@ SELECT * FROM DB.DBA.LOAD_LIST;
 echoln "========================================================" ;
 echoln "=== Loading previously shown graphs                  ===" ;
 echoln "========================================================" ;
-rdf_loader_run();
+END
 
+## Each loader decompresses and parses its own files: run several in parallel
+## (Virtuoso recommends at most nb_cores / 2.5 loaders).
+loader_pids=()
+for ((i = 0; i < LOADERS; i++)); do
+  isql $SERVERPORT dba "$password" exec="rdf_loader_run();" &
+  loader_pids+=($!)
+done
+wait "${loader_pids[@]}"
+
+isql $SERVERPORT dba "$password" <<END
 -- do nothing too heavy while data is loading
 checkpoint;
 commit WORK;

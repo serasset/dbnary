@@ -507,7 +507,7 @@ public class WikiText {
 
     @Override
     protected void addToken(Token t) {
-      throw new UnsupportedOperationException("Cannot add token to HTML Comment");
+      throw new UnsupportedOperationException("Cannot add token to NoWiki node");
     }
 
     @Override

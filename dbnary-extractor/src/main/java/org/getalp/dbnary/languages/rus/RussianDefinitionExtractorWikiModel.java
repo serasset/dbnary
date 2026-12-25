@@ -31,6 +31,7 @@ public class RussianDefinitionExtractorWikiModel extends DbnaryWikiModel {
   // ignoredTemplates.add("Incorrect");
   // }
   protected final static Pattern numberPattern = Pattern.compile("\\d+");
+  private static final String EXAMPLE_PLACEHOLDER = "DBNARYEXAMPLEPLACEHOLDER";
 
   protected static class Example {
 
@@ -100,7 +101,7 @@ public class RussianDefinitionExtractorWikiModel extends DbnaryWikiModel {
           Example example = new Example(ex);
           parameterMap.remove("текст");
           if (!parameterMap.isEmpty()) {
-            example.add(DCTerms.bibliographicCitation, expendBibliographicRef(parameterMap, ex));
+            example.add(DCTerms.bibliographicCitation, expendBibliographicRef(parameterMap));
           }
           currentExamples.add(example);
         }
@@ -112,7 +113,7 @@ public class RussianDefinitionExtractorWikiModel extends DbnaryWikiModel {
           Example example = new Example(ex);
           parameterMap.remove("1");
           if (!parameterMap.isEmpty()) {
-            example.add(DCTerms.bibliographicCitation, (expendBibliographicRef(parameterMap, ex)));
+            example.add(DCTerms.bibliographicCitation, (expendBibliographicRef(parameterMap)));
           }
           currentExamples.add(example);
         }
@@ -125,9 +126,11 @@ public class RussianDefinitionExtractorWikiModel extends DbnaryWikiModel {
     }
   }
 
-  private RDFNode expendBibliographicRef(Map<String, String> parameterMap, String example) {
+  private RDFNode expendBibliographicRef(Map<String, String> parameterMap) {
+    // The example is replaced by a placeholder: once expanded, it may contain "}}" or "|" (e.g. from
+    // a <math> formula rendered as plain LaTeX) that would break the template call.
     StringBuilder b = new StringBuilder();
-    b.append("{{пример|" + example);
+    b.append("{{пример|" + EXAMPLE_PLACEHOLDER);
     for (Map.Entry<String, String> entry : parameterMap.entrySet()) {
       if (numberPattern.matcher(entry.getKey()).matches()) {
         b.append("|").append(entry.getValue());
@@ -137,7 +140,7 @@ public class RussianDefinitionExtractorWikiModel extends DbnaryWikiModel {
     }
     b.append("}}");
     String expanded_ref = expander.expandAll(b.toString(), null);
-    expanded_ref = expanded_ref.replace(example, "");
+    expanded_ref = expanded_ref.replace(EXAMPLE_PLACEHOLDER, "");
     expanded_ref = expanded_ref.replaceAll("[◆ ]", "").trim();
     return ResourceFactory.createLangLiteral(expanded_ref, "ru");
   }

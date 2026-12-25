@@ -10,6 +10,7 @@ import java.util.Deque;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Stack;
@@ -497,12 +498,29 @@ public class WikiText {
     }
   }
 
+  /**
+   * A {@code <nowiki>} element, or an extension element whose content is not wikitext (e.g.
+   * {@code <math>}). For {@code <nowiki>}, the content is the text between the tags; for the others it
+   * is the whole element, tags included, so that it is still protected when given back to a wiki
+   * renderer.
+   */
   public final class NoWiki extends Token {
     Segment contentOffest;
+    private final String tagName;
 
     public NoWiki(int startOffset, int endOffset, int contentStart, int contentEnd) {
+      this(startOffset, endOffset, contentStart, contentEnd, "nowiki");
+    }
+
+    public NoWiki(int startOffset, int endOffset, int contentStart, int contentEnd, String tagName) {
       this.offset = new Segment(startOffset, endOffset);
       this.contentOffest = new Segment(contentStart, contentEnd);
+      this.tagName = tagName;
+    }
+
+    /** @return the lowercase name of the element: "nowiki", "math", "chem", "ce" or "score" */
+    public String getTagName() {
+      return tagName;
     }
 
     @Override
@@ -1462,7 +1480,10 @@ public class WikiText {
     lexerCode.append("(?<OINDENT>").append(":+").append(")|");
     lexerCode.append("(?<ONUMLIST>").append("\\#+").append(")|");
     lexerCode.append("(?<OITEM>").append(";").append(")|");
-    lexerCode.append("(?<NOWIKI>").append("<nowiki\\s*>(?<NOWIKITXT>.*?)</nowiki>").append(")|");
+    // tag names are case insensitive, as in MediaWiki; <nowiki/> is not an element
+    lexerCode.append("(?<NOWIKI>").append("(?i:<nowiki\\b[^>]*(?<!/)>(?<NOWIKITXT>.*?)</nowiki\\s*>)").append(")|");
+    // extension tags whose content is not wikitext (#118), e.g. "<math>\\{{\\frac 1 n}\\}</math>"
+    lexerCode.append("(?<RAWTAG>").append("(?i:<(?<RAWNAME>math|chem|ce|score)\\b[^>]*(?<!/)>.*?</\\k<RAWNAME>\\s*>)").append(")|");
     lexerCode.append("(?<PIPE>").append("\\|").append(")|");
     lexerCode.append("(?<SPACE>").append(" ").append(")|");
     lexerCode.append("(?<NL>").append("\r?\n|\r").append(")|");
@@ -1481,7 +1502,6 @@ public class WikiText {
     Stack<Token> stack = new Stack<>();
     stack.push(new WikiContent(pos));
 
-    // TODO Handle nowiki tags
     // TODO: lexical analysis check if we could use matcher.find (and not consider normal chars)
     while (pos < end) {
       lexer.region(pos, end);
@@ -1495,6 +1515,11 @@ public class WikiText {
           stack.peek().addToken(new NoWiki(lexer.start("NOWIKI"), lexer.end("NOWIKI"),
               lexer.start("NOWIKITXT"), lexer.end("NOWIKITXT")));
           pos = lexer.end("NOWIKI");
+        } else if (null != (lexer.group("RAWTAG"))) {
+          // handled as a nowiki whose content is the whole element, so that its text keeps the tags
+          stack.peek().addToken(new NoWiki(lexer.start("RAWTAG"), lexer.end("RAWTAG"),
+              lexer.start("RAWTAG"), lexer.end("RAWTAG"), lexer.group("RAWNAME").toLowerCase(Locale.ROOT)));
+          pos = lexer.end("RAWTAG");
         } else if (null != (g = lexer.group("OT"))) {
           // Template Start
           stack.push(new Template(pos));

@@ -3270,4 +3270,37 @@ public class WikiTextTest {
     assertEquals("Ek okumalar", iter.next().asHeading().getContent().toString());
   }
 
+  @Test
+  public void testExtensionTagsAreNotParsed() {
+    for (String math : List.of("<math>\\{{\\frac 1 n}\\}</math>", "<math display=\"block\">x|y]]</math>")) {
+      WikiText text = new WikiText("{{quote|passage=A " + math + " B}} [[x]]");
+      List<Token> toks = text.wikiTokens();
+      assertEquals(2, toks.size());
+      assertTrue(toks.get(1) instanceof InternalLink);
+      assertEquals("A " + math + " B", toks.get(0).asTemplate().getArgs().get("passage").getText());
+    }
+    Template t = new WikiText("{{t|<chem>Ca2Al3[O|OHSiO4]</chem>}}").wikiTokens().get(0).asTemplate();
+    assertEquals("<chem>Ca2Al3[O|OHSiO4]</chem>", t.getParsedArg("1"));
+    assertNull(t.getParsedArg("2"));
+    assertEquals("chem", t.getArgs().get("1").tokens().get(0).asNoWiki().getTagName());
+    assertEquals("nowiki", new WikiText("<nowiki>{{x}}</nowiki>").tokens().get(0).asNoWiki().getTagName());
+  }
+
+  @Test
+  public void testNoWikiAndExtensionTagsAreCaseInsensitive() {
+    for (String src : List.of("<NOWIKI>{{x}}</NoWiki>", "<nowiki class=\"a\">{{x}}</nowiki >")) {
+      List<Token> toks = new WikiText(src).tokens();
+      assertEquals(1, toks.size());
+      assertEquals("nowiki", toks.get(0).asNoWiki().getTagName());
+      assertEquals("{{x}}", toks.get(0).asText().getText());
+    }
+    List<Token> toks = new WikiText("{{quote|passage=<Math>\\{{\\frac 1 n}\\}</MATH>}}").wikiTokens();
+    assertEquals(1, toks.size());
+    WikiContent passage = toks.get(0).asTemplate().getArgs().get("passage");
+    assertEquals("math", passage.tokens().get(0).asNoWiki().getTagName());
+    assertEquals("<Math>\\{{\\frac 1 n}\\}</MATH>", passage.getText());
+    // <nowiki/> is an empty element, it does not open a nowiki section
+    assertTrue(new WikiText("a<nowiki/>{{x}}<nowiki/>").wikiTokens().get(0) instanceof Template);
+  }
+
 }

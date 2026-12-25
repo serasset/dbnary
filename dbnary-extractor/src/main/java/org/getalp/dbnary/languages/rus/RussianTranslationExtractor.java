@@ -53,6 +53,7 @@ public class RussianTranslationExtractor {
   private final StringBuilder prefix = new StringBuilder(); // text before the first link, e.g. "la", "sich"
   private final StringBuilder usage = new StringBuilder();
   private boolean hasLexicalToken;
+  private boolean valueHasLexicalItem; // a previous item of the value had a link or template
   private int depth;
   private boolean italic;
 
@@ -85,6 +86,7 @@ public class RussianTranslationExtractor {
         }
         depth = 0;
         italic = false;
+        valueHasLexicalItem = false;
         walk(arg.getValue().tokens());
         if (depth > 0) {
           debug("Unclosed parenthesis", depth);
@@ -168,7 +170,9 @@ public class RussianTranslationExtractor {
       }
       if (hasLexicalToken && !text.toString().isBlank()) {
         separatedLexicalTokens = true;
+        word.append(' ').append(text); // "[[sheet]] of [[ice]]"
       }
+      text.setLength(0);
       word.append(' ').append(form);
       hasLexicalToken = true;
     }
@@ -226,7 +230,9 @@ public class RussianTranslationExtractor {
     if (hasLexicalToken && LETTER.matcher(p).find()) {
       u = LETTER.matcher(u).find() ? "prefix=" + p + "|" + u : "prefix=" + p;
     }
-    if (LETTER.matcher(w).find()) {
+    if (!hasLexicalToken && valueHasLexicalItem && (w.startsWith("-") || w.startsWith("="))) {
+      debug("Ignored declension tail", w); // "[[Eisscholle]] {{f}} =, -n"
+    } else if (LETTER.matcher(w).find()) {
       if (separatedLexicalTokens) {
         debug("Links separated by text joined in one translation", w);
       }
@@ -234,6 +240,7 @@ public class RussianTranslationExtractor {
     } else if (LETTER.matcher(u).find()) {
       debug("Ignored item with usage but no translation", u);
     }
+    valueHasLexicalItem |= hasLexicalToken;
     word.setLength(0);
     text.setLength(0);
     usage.setLength(0);

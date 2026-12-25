@@ -49,6 +49,13 @@ public class RussianTranslationExtractorTest {
   }
 
   @Test
+  public void declensionTailItemsAndInnerWordsIssue91() {
+    assertEquals(Map.of("Eisscholle", "f =", "Eisstück", ""), translations("[[Eisscholle]] {{f}} =, -n, [[Eisstück]]"));
+    assertEquals(Map.of("floe", "(ice)", "sheet of ice", ""), translations("([[ice]]) [[floe]]; [[sheet]] of [[ice]]"));
+    assertEquals(Map.of("-ness", ""), translations("-ness"));
+  }
+
+  @Test
   public void parenthesesAndPrefixesAreUsage() {
     assertEquals(Map.of("häntä", "(кошки, собаки итп)", "pyrstö", "(птиц и рыб)", "saparo", "(свиньи)"),
         translations("[[häntä]] (кошки, собаки {{итп}}), [[pyrstö]] (птиц и рыб), (свиньи) [[saparo]]"));

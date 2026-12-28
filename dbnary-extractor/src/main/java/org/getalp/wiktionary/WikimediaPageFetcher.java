@@ -30,7 +30,7 @@ import org.slf4j.LoggerFactory;
 class WikimediaPageFetcher implements AutoCloseable {
   private static final Logger log = LoggerFactory.getLogger(WikimediaPageFetcher.class);
 
-  private static final String USER_AGENT = "DBnary/1.0 (https://kaiko.getalp.org/about-dbnary gilles.serasset@imag.fr)";
+  static final String USER_AGENT = "DBnary/1.0 (https://kaiko.getalp.org/about-dbnary gilles.serasset@imag.fr)";
   private static final int DEFAULT_MAX_ATTEMPTS = 5;
   private static final long DEFAULT_INITIAL_BACKOFF_MILLIS = 2000L;
 

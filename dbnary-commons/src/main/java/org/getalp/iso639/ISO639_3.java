@@ -108,7 +108,8 @@ public class ISO639_3 {
 
   public static ISO639_3 sharedInstance = new ISO639_3();
   private final Map<String, Lang> langMap = new HashMap<>();
-  private final Set<Lang> langSet = new HashSet<>();
+  // Insertion ordered: current languages first, retired ones (added last) never shadow them by name.
+  private final Set<Lang> langSet = new LinkedHashSet<>();
 
   private ISO639_3() {
     // an element of langMap has key "ita"
@@ -397,7 +398,7 @@ public class ISO639_3 {
     if (null == name2Lang) {
       name2Lang = new HashMap<>(langSet.size());
       for (Lang l : langSet) {
-        name2Lang.put(l.en, l);
+        name2Lang.putIfAbsent(l.en, l);
       }
     }
     return name2Lang.get(langName);

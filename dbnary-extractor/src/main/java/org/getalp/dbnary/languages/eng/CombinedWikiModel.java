@@ -120,6 +120,34 @@ public class CombinedWikiModel extends EnglishWikiModel {
   private static final Supplier<EnglishInflectionData> past = () -> new EnglishInflectionData().pastTense();
   private static final Supplier<EnglishInflectionData> pastPtc = () -> new EnglishInflectionData().pastTense().participle();
 
+  /**
+   * "... of" templates that give a real definition (variant, synonym, abbreviation...). The other
+   * "... of" templates (plural of, infl of, participles...) are inflections, already extracted from
+   * the headword line, and are dropped from definitions.
+   */
+  private static final Set<String> EXPANDED_OF_TEMPLATES = Set.of(
+      // synonyms
+      "synonym of", "syn of",
+      // abbreviations
+      "abbreviation of", "abbr of", "abbrev of", "initialism of", "init of", "acronym of", "acro of", "pseudo-acronym of", "ellipsis of", "ellip of",
+      "clipping of", "clip of", "clipped compound of", "clipcomp of", "syllabic abbreviation of", "sylabbr of", "contraction of", "contr of", "scrib of",
+      "former name of",
+      // alternative forms and spellings
+      "alternative form of", "alt form of", "alt of", "alternative spelling of", "alt spelling of", "alt sp of", "alternative case form of", "alt case form of",
+      "alt case of", "alternative typography of", "form of", "obsolete form of", "obs form of", "obsolete spelling of", "obs sp of", "obsolete typography of",
+      "archaic form of", "archaic spelling of", "dated form of", "dated spelling of", "medieval spelling of", "rare form of", "rare spelling of", "rare sp of",
+      "uncommon form of", "uncommon spelling of", "less common spelling of", "nonstandard form of", "nonstandard spelling of", "standard form of",
+      "standard spelling of", "superseded spelling of", "informal form of", "informal spelling of", "dialectal form of", "dial form of",
+      "pronunciation spelling of", "pron sp of", "eye dialect of", "censored spelling of", "filter-avoidance spelling of", "euphemistic form of",
+      "minced oath of", "elongated form of", "feminist spelling of", "feminist form of", "apheretic form of", "apocopic form of", "apoc of", "syncopic form of",
+      "spoonerism of", "spoon of", "spelling of", "altform of",
+      // errors
+      "misspelling of", "missp of", "deliberate misspelling of", "dmissp of", "misconstruction of", "eggcorn of",
+      // derivations
+      "diminutive of", "dim of", "endearing diminutive of", "augmentative of", "aug of", "female equivalent of", "agent noun of", "verbal noun of",
+      "abstract noun of", "combining form of", "causative of", "frequentative of", "male equivalent of", "nominalization of", "relational adjective of",
+      "iterative of", "pejorative of", "endearing form of");
+
   private static final Map<String, BiConsumer<InflectedFormSet, String>> inflectionDecoder = new HashMap<>();
 
   static BiConsumer<InflectedFormSet, String> ppt = (forms, text) -> {
@@ -549,11 +577,9 @@ public class CombinedWikiModel extends EnglishWikiModel {
         l = parameterMap.get("2");
       }
       writer.append(l);
-    } else if (templateName.equals("synonym of") || templateName.equals("ellipsis of") || templateName.equals("initialism of") || templateName.equals("init of")
-        || templateName.equals("acronym of") || templateName.equals("abbr of") || templateName.equals("abbreviation of") || templateName.equals("abbrev of")
-        || templateName.equals("clipping of") || templateName.equals("clip of") || templateName.equals("former name of")) {
-      // TODO: handle synonym of by creating the appropriate synonymy relation.
-      // catch and expand synonym of template before it is caught by next condition.
+    } else if (EXPANDED_OF_TEMPLATES.contains(templateName)) {
+      // TODO: create the corresponding relation (synonym, alternative form, abbreviation...).
+      // catch and expand these templates before they are caught by next condition.
       super.substituteTemplateCall(templateName, parameterMap, writer);
     } else if (templateName.endsWith(" of")) {
       log.debug("Ignoring template {} in definition of {}", templateName, this.getPageName());

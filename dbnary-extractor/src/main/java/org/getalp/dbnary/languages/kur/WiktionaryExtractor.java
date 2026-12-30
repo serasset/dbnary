@@ -197,10 +197,11 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
     WikiEventsSequence indentationsOrTemplates = wk.filteredTokens(new ClassBasedFilter().allowIndentedItem().allowTemplates());
     for (Token indent : indentationsOrTemplates) {
       if (isAnExample(indent)) {
-        // TODO: Kurdish wiktionary now encodes synonyms below definitions (with examples); see 'mij'
-        String nli = indent.asIndentedItem().getContent().getText().trim();
-        String expandedExample = definitionExpander.expandAll(nli, null);
-        wdh.registerExample(expandedExample.replace("\n", ""), null);
+        String nli = extractInlineNyms(indent.asIndentedItem().getContent()).trim();
+        if (!nli.isEmpty()) {
+          String expandedExample = definitionExpander.expandAll(nli, null);
+          wdh.registerExample(expandedExample.replace("\n", ""), null);
+        }
       } else if (indent instanceof NumberedListItem) {
         // It's a definition
         String nli = indent.asNumberedListItem().getContent().getText().trim();
@@ -214,6 +215,74 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
         log.debug("Unhandled indented item in def[{}]: {}", getWiktionaryPageName(), indent.toString());
       }
     }
+  }
+
+  /**
+   * Nym templates used below definitions, with their redirects (kuwiktionary 2026-12-01). "cot"
+   * (coordinate terms) has no DBnary relation: these lines are recognized but give no nym, as in the
+   * English extractor.
+   */
+  private static final Pattern LETTER = Pattern.compile("\\p{L}");
+
+  private static final Map<String, String> INLINE_NYM_TEMPLATES =
+      Map.ofEntries(Map.entry("hevmane", "syn"), Map.entry("hevmaneyên peyvê", "syn"), Map.entry("hevmaneya peyvê", "syn"), Map.entry("hevwate", "syn"),
+          Map.entry("synonyms", "syn"), Map.entry("dijmane", "ant"), Map.entry("dijmaneyên peyvê", "ant"), Map.entry("dijwate", "ant"),
+          Map.entry("jornav", "hyper"), Map.entry("hîpernîm", "hyper"), Map.entry("jêrnav", "hypo"), Map.entry("hîponîm", "hypo"),
+          Map.entry("termên koordîne", "cot"), Map.entry("koordîne", "cot"), Map.entry("peyvên koordîneyî", "cot"));
+
+  /**
+   * Kurdish wiktionary gives synonyms, antonyms, hypernyms... below the definitions, e.g. "#:
+   * {{hevmane|ku|a|b}} [[c]]" (see 'îşaret'). Registers them on the current sense.
+   *
+   * @param content the content of an example-like item of a definition
+   * @return the text left to be processed as an example (empty if the item only gives nyms)
+   */
+  private String extractInlineNyms(WikiContent content) {
+    String text = content.getText();
+    String rest = text;
+    String nym = null;
+    String firstNymTemplate = null;
+    for (Token tok : content.wikiTokens()) {
+      if (!(tok instanceof Template)) {
+        continue;
+      }
+      Template t = tok.asTemplate();
+      String rel = INLINE_NYM_TEMPLATES.get(t.getName().trim());
+      if (null == rel) {
+        continue;
+      }
+      nym = rel;
+      if (null == firstNymTemplate) {
+        firstNymTemplate = t.getText();
+      }
+      rest = rest.replace(t.getText(), "");
+      String lang = t.getParsedArg("1");
+      if (null == lang || !lang.trim().equals(wdh.getCurrentEntryLanguage())) {
+        log.debug("Nym template to another language {} in {}", t.getText(), wdh.currentPagename());
+        continue;
+      }
+      String value;
+      for (int i = 2; null != (value = t.getParsedArg(String.valueOf(i))); i++) {
+        if (!value.isBlank()) {
+          wdh.registerNymRelationOnCurrentSense(value.trim(), rel);
+        }
+      }
+    }
+    if (null == nym) {
+      return rest;
+    }
+    int nymStart = text.indexOf(firstNymTemplate);
+    if (rest.contains("{{") || LETTER.matcher(text.substring(0, nymStart)).find()) {
+      // an example given on the same line (e.g. derived words before the nym template, see 'ber-')
+      return rest;
+    }
+    // links following the nym template are additional nyms
+    for (Token tok : content.wikiTokens()) {
+      if (tok instanceof InternalLink && text.indexOf(tok.getText()) > nymStart) {
+        wdh.registerNymRelationOnCurrentSense(tok.asInternalLink().getTargetText(), nym);
+      }
+    }
+    return "";
   }
 
   /**

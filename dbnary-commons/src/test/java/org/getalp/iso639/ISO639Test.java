@@ -86,4 +86,15 @@ public class ISO639Test {
 
     assertNotNull(aar);
   }
+
+  @Test
+  public void testNameLookupPrefersCurrentOverRetiredCode() {
+    // Each name is shared by a current code and a retired one (#185)
+    ISO639_3 iso = ISO639_3.sharedInstance;
+    assertEquals("klj", iso.getLangFromName("Khalaj").getId());
+    assertEquals("kix", iso.getLangFromName("Khiamniungan Naga").getId());
+    assertEquals("rmq", iso.getLangFromName("Caló").getId());
+    assertEquals("wyn", iso.getLangFromName("Wyandot").getId());
+    assertEquals("adz", iso.getLangFromName("Adzera").getId());
+  }
 }

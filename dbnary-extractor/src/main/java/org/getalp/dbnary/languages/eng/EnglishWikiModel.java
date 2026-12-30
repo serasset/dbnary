@@ -2,6 +2,7 @@ package org.getalp.dbnary.languages.eng;
 
 import info.bliki.wiki.filter.ParsedPageName;
 import info.bliki.wiki.model.WikiModelContentException;
+import info.bliki.wiki.model.WikibaseProvider;
 import info.bliki.wiki.namespaces.INamespace.NamespaceCode;
 import java.io.IOException;
 import java.io.InputStream;
@@ -103,5 +104,11 @@ public class EnglishWikiModel extends EnglishLikeModulesPatcherWikiModel {
       logger.error("Could not substitute stub page '{}' defaulting to normal page.", name, e);
       return null;
     }
+  }
+
+  /** Wikidata terms used by {{person}}, {{nickname}}… (#197). */
+  @Override
+  public WikibaseProvider getWikibaseProvider() {
+    return WikidataTerms.shared();
   }
 }

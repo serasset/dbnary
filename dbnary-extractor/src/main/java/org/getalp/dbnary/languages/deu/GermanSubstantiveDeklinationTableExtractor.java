@@ -1,7 +1,11 @@
 package org.getalp.dbnary.languages.deu;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.getalp.dbnary.languages.deu.GermanInflectionData.Cas;
 import org.getalp.dbnary.languages.deu.GermanInflectionData.GNumber;
 import org.getalp.dbnary.languages.deu.GermanInflectionData.Genre;
@@ -9,6 +13,7 @@ import org.getalp.dbnary.languages.deu.GermanInflectionData.InflectionType;
 import org.getalp.dbnary.morphology.InflectedFormSet;
 import org.getalp.dbnary.morphology.InflectionData;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.TextNode;
 import org.jsoup.select.Elements;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +28,76 @@ public class GermanSubstantiveDeklinationTableExtractor extends GermanTableExtra
   @Override
   public InflectedFormSet parseHTML(String htmlCode, String pagename) {
     return super.parseHTML(htmlCode, pagename);
+  }
+
+  private static final String LINE_BREAK = "\u0001";
+  // definite articles, and the determiners of the mixed declension tables (adjectival nouns)
+  private static final String ARTICLE = "(?:der|die|das|des|dem|den|k?ein(?:e|en|em|es|er)?)";
+  // "(das) Berlin": optional article
+  private static final Pattern OPTIONAL_ARTICLE = Pattern.compile("^\\(" + ARTICLE + "\\)\\s+(.+)$");
+  // "(des Berlin)": article form in parentheses
+  private static final Pattern PARENTHESIZED_ARTICLE = Pattern.compile("^\\(" + ARTICLE + "\\s+(.+)\\)$");
+  // "dem Pilz"
+  private static final Pattern WITH_ARTICLE = Pattern.compile("^" + ARTICLE + "\\s+(.+)$");
+  // "(Pilz)": article-less form
+  private static final Pattern PARENTHESIZED = Pattern.compile("^\\((.+)\\)$");
+
+  /**
+   * Strip the articles and parentheses from the forms of the cell (#188). When a cell gives both a
+   * form used with an article and one used without (proper nouns: "dem Pilz / (Pilz)", "des Pilz /
+   * Pilz’"), the article-less forms get the strong inflection type: the case is not carried by a
+   * determiner. Article forms, and cells that only have article forms (common nouns), get no
+   * inflection type.
+   */
+  @Override
+  protected void handleSimpleCell(Element cell, List<String> context, InflectedFormSet forms) {
+    if (!cell.attr("bgcolor").isEmpty()) {
+      return;
+    }
+    List<InflectionData> inflections = getInflectionDataFromCellContext(context);
+    if (null == inflections) {
+      return;
+    }
+    Set<String> withArticle = new HashSet<>();
+    Set<String> withoutArticle = new HashSet<>();
+    for (String line : cellLines(cell)) {
+      Matcher m;
+      if ((m = OPTIONAL_ARTICLE.matcher(line)).matches() || (m = PARENTHESIZED_ARTICLE.matcher(line)).matches() || (m = WITH_ARTICLE.matcher(line)).matches()) {
+        withArticle.add(m.group(1).trim());
+      } else if ((m = PARENTHESIZED.matcher(line)).matches()) {
+        withoutArticle.add(m.group(1).trim());
+      } else {
+        withoutArticle.add(line);
+      }
+    }
+    if (withArticle.isEmpty() || withoutArticle.isEmpty()) {
+      withArticle.addAll(withoutArticle);
+      forms.add(inflections, withArticle);
+      return;
+    }
+    forms.add(inflections, withArticle);
+    List<InflectionData> strong = getInflectionDataFromCellContext(context);
+    for (InflectionData i : strong) {
+      GermanInflectionData gi = (GermanInflectionData) i;
+      if (gi.inflectionType == InflectionType.NOTHING) {
+        gi.inflectionType = InflectionType.STRONG;
+      }
+    }
+    forms.add(strong, withoutArticle);
+  }
+
+  /** The text lines of a cell, split on line breaks, commas and semicolons. */
+  private static List<String> cellLines(Element cell) {
+    Element c = cell.clone();
+    c.select("br").forEach(br -> br.replaceWith(new TextNode(LINE_BREAK)));
+    List<String> lines = new ArrayList<>();
+    for (String l : c.text().replace('\u00A0', ' ').split("[" + LINE_BREAK + ",;]")) {
+      l = l.trim();
+      if (!l.isEmpty() && !l.endsWith("?")) { // "die ?": unknown form
+        lines.add(l);
+      }
+    }
+    return lines;
   }
 
   @Override

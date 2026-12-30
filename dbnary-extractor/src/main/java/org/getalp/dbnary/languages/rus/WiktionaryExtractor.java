@@ -26,7 +26,7 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
   protected final static String pronounciationPatternString = "\\{\\{pron\\|([^\\|\\}]*)(.*)\\}\\}";
 
   protected RussianDefinitionExtractorWikiModel definitionExtractor;
-  protected RussianTranslationExtractorWikiModel translationExtractor;
+  protected RussianTranslationExtractor translationExtractor;
   protected RussianMorphoExtractorWikiModel morphoExtractor;
 
   private final int NODATA = 0;
@@ -46,7 +46,7 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
   public void setWiktionaryIndex(WiktionaryPageSource wi) {
     super.setWiktionaryIndex(wi);
     definitionExtractor = new RussianDefinitionExtractorWikiModel(wdh, wi, new Locale("ru"), "--DO NOT USE IMAGE BASE URL FOR DEBUG--", "");
-    translationExtractor = new RussianTranslationExtractorWikiModel(wdh, wi, new Locale("ru"), "--DO NOT USE IMAGE BASE URL FOR DEBUG--", "");
+    translationExtractor = new RussianTranslationExtractor(wdh);
     morphoExtractor = new RussianMorphoExtractorWikiModel(this.wdh, this.wi, new Locale("ru"), "/${image}", "/${title}");
   }
 
@@ -452,8 +452,7 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
 
   private void extractTranslations(int startOffset, int endOffset) {
     String transCode = pageContent.substring(startOffset, endOffset);
-    translationExtractor.setPageName(getWiktionaryPageName());
-    translationExtractor.parseTranslationBlock(transCode);
+    translationExtractor.parseTranslationBlock(getWiktionaryPageName(), transCode);
   }
 
   private void extractPron(int startOffset, int endOffset) {

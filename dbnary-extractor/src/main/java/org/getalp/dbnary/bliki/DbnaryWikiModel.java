@@ -7,14 +7,15 @@ import info.bliki.wiki.model.Configuration;
 import info.bliki.wiki.model.WikiModel;
 import info.bliki.wiki.model.WikiModelContentException;
 import info.bliki.wiki.namespaces.INamespace.NamespaceCode;
+import info.bliki.wiki.namespaces.Namespace;
 import info.bliki.wiki.tags.HTMLTag;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.text.WordUtils;
@@ -38,8 +39,26 @@ public class DbnaryWikiModel extends WikiModel {
     // This tag is used at least in French Morphology templates.
     conf.addTokenTag("bdi", new HTMLTag("bdi"));
     conf.addTokenTag("templatestyles", new HTMLTag("templatestyles"));
-    super(conf, locale, imageBaseURL, linkBaseURL);
+    super(conf, locale, siteNamespace(wi, locale), imageBaseURL, linkBaseURL);
     this.wi = wi;
+  }
+
+  /**
+   * The namespace table of the wiki: bliki's localised table with the dump's siteinfo applied (or,
+   * when the page source has none, bliki's site profile for this wiktionary, if any).
+   */
+  static Namespace siteNamespace(WiktionaryPageSource wi, Locale locale) {
+    Namespace namespace = new Namespace(locale);
+    Map<Integer, String> site = null == wi ? Map.of() : wi.getSiteNamespaces();
+    if (site.isEmpty()) {
+      try {
+        site = Namespace.siteProfile(locale.getLanguage() + "wiktionary");
+      } catch (IllegalArgumentException e) {
+        return namespace;
+      }
+    }
+    namespace.applySiteNamespaces(site);
+    return namespace;
   }
 
   protected String expandWikiCode(String wikicode) {
@@ -71,7 +90,7 @@ public class DbnaryWikiModel extends WikiModel {
       return result;
     }
 
-    // Media are not included in dump, so do not try to retriev them as it may hit the API for nothing
+    // Media are not included in dump, so do not try to retrieve them as it may hit the API for nothing
     // Also ignore non usefull namespaces
     if (parsedPagename.namespace.isType(NamespaceCode.MEDIA_NAMESPACE_KEY) || parsedPagename.namespace.isType(NamespaceCode.FILE_NAMESPACE_KEY)) {
       return null;
@@ -92,14 +111,6 @@ public class DbnaryWikiModel extends WikiModel {
       String name;
       if (null == rawText && !(name = parsedPagename.pagename.trim()).equals(parsedPagename.pagename)) {
         rawText = wi.getTextOfPageWithRedirects(parsedPagename.namespace + ":" + name);
-      }
-      // bliki merges some wiktionary namespaces into a differently named one (e.g. Appendix into
-      // Portal, Reconstruction into Draft): try the aliases, as the dump uses the wiki's own name
-      for (Iterator<String> it = parsedPagename.namespace.getTexts().iterator(); null == rawText && it.hasNext();) {
-        String alias = it.next();
-        if (!alias.isEmpty()) {
-          rawText = wi.getTextOfPageWithRedirects(alias.replace('_', ' ') + ":" + parsedPagename.pagename);
-        }
       }
       if (parsedPagename.namespace.isType(NamespaceCode.TEMPLATE_NAMESPACE_KEY)) {
         rawText = prepareForTransclusion(rawText);
@@ -168,36 +179,35 @@ public class DbnaryWikiModel extends WikiModel {
     return content;
   }
 
+  private static final Pattern SELF_CLOSING_INCLUSION_TAG = Pattern.compile("(?i)<(?:noinclude|includeonly|onlyinclude)\\s*/>");
+  private static final Pattern ONLYINCLUDE = Pattern.compile("(?is)<onlyinclude\\s*>(.*?)(?:</onlyinclude\\s*>|\\z)");
+  private static final Pattern NOINCLUDE = Pattern.compile("(?is)<noinclude\\s*>.*?(?:</noinclude\\s*>|\\z)");
+  private static final Pattern INCLUDEONLY_TAG = Pattern.compile("(?i)</?includeonly\\s*>");
+  private static final Pattern SUBST_PREFIX = Pattern.compile("(?i)\\{\\{(\\s*)(?:safe)?subst:");
+
+  /**
+   * The text of a template as MediaWiki transcludes it: self-closing inclusion tags are ignored, only
+   * the &lt;onlyinclude&gt; parts are kept when there are some, &lt;noinclude&gt; parts are removed,
+   * &lt;includeonly&gt; tags are dropped (not their content), and the case-insensitive
+   * SUBST:/SAFESUBST: modifiers are removed.
+   */
+  // ponytail: inclusion tags inside <nowiki> or HTML comments are not protected
   public String prepareForTransclusion(String rawWikiText) {
     if (null == rawWikiText) {
       return null;
     }
-
-    int noIncludeOffset = rawWikiText.indexOf("<noinclude>");
-    if (-1 != noIncludeOffset) {
-      int noIncludeEndOffset = rawWikiText.indexOf("</noinclude>", noIncludeOffset);
-      if (-1 != noIncludeEndOffset) {
-        return prepareForTransclusion(rawWikiText.substring(0, noIncludeOffset) + rawWikiText.substring(noIncludeEndOffset + "</noinclude>".length()));
-      }
+    String text = SELF_CLOSING_INCLUSION_TAG.matcher(rawWikiText).replaceAll("");
+    Matcher onlyInclude = ONLYINCLUDE.matcher(text);
+    if (onlyInclude.find()) {
+      StringBuilder included = new StringBuilder();
+      do {
+        included.append(onlyInclude.group(1));
+      } while (onlyInclude.find());
+      text = included.toString();
     }
-    int onlyIncludeOffset = rawWikiText.indexOf("<onlyinclude>");
-    if (-1 != onlyIncludeOffset) {
-      int onlyIncludeEndOffset = rawWikiText.indexOf("</onlyinclude>", onlyIncludeOffset);
-      if (-1 != onlyIncludeEndOffset) {
-        return rawWikiText.substring(onlyIncludeOffset + "<onlyinclude>".length(), onlyIncludeEndOffset);
-      }
-    }
-    int includeOnlyOffset = rawWikiText.indexOf("<includeonly>");
-    if (-1 != includeOnlyOffset) {
-      int includeOnlyEndOffset = rawWikiText.indexOf("</includeonly>", noIncludeOffset);
-      if (-1 != includeOnlyEndOffset) {
-        String removeTags =
-            rawWikiText.substring(0, includeOnlyOffset) + rawWikiText.substring(includeOnlyOffset + "<includeonly>".length(), includeOnlyEndOffset)
-                + rawWikiText.substring(includeOnlyEndOffset + "</includeonly>".length());
-        return prepareForTransclusion(removeTags);
-      }
-    }
-    return rawWikiText.replaceAll("\\{\\{safesubst:", "{{").replaceAll("\\{\\{subst:", "{{");
+    text = NOINCLUDE.matcher(text).replaceAll("");
+    text = INCLUDEONLY_TAG.matcher(text).replaceAll("");
+    return SUBST_PREFIX.matcher(text).replaceAll("{{$1");
   }
 
   private final Pattern HAS_WIKI_CONTENT = Pattern.compile("\\{\\{|<nowiki|\\[|^[#:*=]");

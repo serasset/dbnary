@@ -84,8 +84,7 @@ public class WiktionaryDataHandler extends OntolexBasedRDFDataHandler {
               case "šakn2":
               case "šakn3":
               case "šakn4":
-                aBox.add(LexinfoOnt.radical, LexinfoOnt.root, pair[1].trim());
-                break;
+                // roots are not extracted until Lithuanian morphology is modelled (#89, see #189)
               case "bšakn": // alt root ?
               case "eslšakn": // alt root ?
               case "btklšakn": // alt root ?
@@ -200,16 +199,6 @@ public class WiktionaryDataHandler extends OntolexBasedRDFDataHandler {
         registerNymRelation(tNyms[2], nymRel, gloss, null);
       } else {
         log.debug("Unused Nyms:lang {} --in-- {}", tNyms[1], this.currentPagename());
-      }
-    }
-  }
-
-  public void addRelatedTermInfo(String[] tRel) {
-    if (tRel.length > 2) {
-      if (tRel[1].equals("lt")) {
-        aBox.add(LexinfoOnt.relatedTerm, LexinfoOnt.relatedTerm, tRel[2]);
-      } else {
-        log.debug("Unused RelatedTerm:lang {} --in-- {}", tRel[1], this.currentPagename());
       }
     }
   }

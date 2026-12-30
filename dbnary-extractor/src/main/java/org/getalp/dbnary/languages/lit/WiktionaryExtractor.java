@@ -25,7 +25,6 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
   protected final static String tradPatternString = "\\{{2}([^}]*)}{2}";
   protected final static String tradContentPatternString = "\\[{2}([^]]*)]{2}";
   protected final static String nymPatternString = "\\{{2}([^}]*)}{2}";
-  protected final static String relPatternString = "\\{{2}([^}]*)}{2}";
   protected final static String pronPatternString = "\\{{2}([^|]*)\\|\\(\\[([^]]*)]\\)}{2}";
   protected final static String examplePatternString = "\\*\\s*\\[{2}([^]]*)";
 
@@ -36,7 +35,6 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
   protected final static Pattern tradPattern;
   protected final static Pattern tradContentPattern;
   protected final static Pattern nymPattern;
-  protected final static Pattern relPattern;
   protected final static Pattern pronPattern;
   protected final static Pattern examplePattern;
 
@@ -48,7 +46,6 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
     tradPattern = Pattern.compile(tradPatternString);
     tradContentPattern = Pattern.compile(tradContentPatternString);
     nymPattern = Pattern.compile(nymPatternString);
-    relPattern = Pattern.compile(relPatternString);
     pronPattern = Pattern.compile(pronPatternString);
     examplePattern = Pattern.compile(examplePatternString);
   }
@@ -79,7 +76,7 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
   }
 
   private enum Block {
-    NOBLOCK, IGNOREPOS, DEFBLOCK, NYMBLOCK, TRADBLOCK, PRONBLOCK, RELATEDTERMBLOCK, EXAMPLEBLOCK
+    NOBLOCK, IGNOREPOS, DEFBLOCK, NYMBLOCK, TRADBLOCK, PRONBLOCK, EXAMPLEBLOCK
   }
 
   protected static HashMap<String, Block> blockValue = new HashMap<>();
@@ -121,7 +118,7 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
     blockValue.put("Supersąvokos", Block.NYMBLOCK); // syn
     blockValue.put("Antonimai", Block.NYMBLOCK); // ant
 
-    blockValue.put("Susiję terminai", Block.RELATEDTERMBLOCK);
+    blockValue.put("Susiję terminai", Block.NOBLOCK); // related terms, not extracted (see #190)
 
     blockValue.put("Pavyzdžiai", Block.EXAMPLEBLOCK);
 
@@ -224,9 +221,6 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
         break;
       case NYMBLOCK:
         extractNyms(startOffset, endOffset, blockString);
-        break;
-      case RELATEDTERMBLOCK:
-        extractRelatedTerm(startOffset, endOffset);
         break;
       case EXAMPLEBLOCK:
         extractExample(startOffset, endOffset);
@@ -461,28 +455,6 @@ public class WiktionaryExtractor extends AbstractWiktionaryExtractor {
       return wdh.createGlossResource(g, rank);
     }
     return null;
-  }
-
-  protected void extractRelatedTerm(int start, int end) {
-    WiktionaryDataHandler dwdh = (WiktionaryDataHandler) wdh;
-
-    Matcher m = relPattern.matcher(pageContent);
-    m.region(start, end);
-    String nymRel = "";
-    while (m.find()) {
-      String[] tRel = m.group(1).split("\\|");
-      switch (tRel[0]) {
-        case "t+":
-          dwdh.addRelatedTermInfo(tRel);
-          break;
-        case "rel-top":
-        case "rel-mid":
-        case "rel-bottom":
-          break;
-        default:
-          log.debug("Unknown Related Term info {} --in-- {}", tRel[0], wdh.currentPagename());
-      }
-    }
   }
 
   protected void extractPron(int start, int end) {

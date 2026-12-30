@@ -2,6 +2,7 @@ package org.getalp.dbnary.cli.mixins;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.Map;
 import org.getalp.dbnary.api.WiktionaryPageSource;
 import org.getalp.dbnary.cli.utils.DBnaryCommandLineException;
 import org.getalp.wiktionary.WiktionaryIndex;
@@ -75,6 +76,11 @@ public class WiktionaryIndexMixin implements WiktionaryPageSource {
   @Override
   public String getFullXmlForPage(String key) {
     return index().getFullXmlForPage(key);
+  }
+
+  @Override
+  public Map<Integer, String> getSiteNamespaces() {
+    return index().getSiteNamespaces();
   }
 
   public void close() {

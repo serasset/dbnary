@@ -28,8 +28,10 @@ README.md, "Performing releases" section.
 4. `mvn gitflow:release-finish` — merges to `master`, tags, merges back to
    `develop`, bumps `develop` to the next SNAPSHOT
 5. GitLab CI/CD plus the `jreleaser-maven-plugin` (bound to the `deploy` phase
-   under the `release` profile) handle the actual publish once the tag is
-   pushed — no separate manual deploy step there.
+   under the `release` profile) handle the actual publish in the **tag**
+   pipeline (`deploy:jdk11`): GitLab release, distributions in the generic
+   package registry, brew formula in `dbnary/homebrew-tap` — no separate
+   manual deploy step there.
 
 **When any generic workflow guidance (e.g. a "finish this branch" skill)
 suggests raw `git merge` / `git push` / PR steps, substitute the

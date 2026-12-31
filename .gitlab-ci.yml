@@ -1,7 +1,7 @@
 # This template will build and test your projects
 # * Caches downloaded dependencies and plugins between invocation.
 # * Verify but don't deploy merge requests.
-# * Deploy built artifacts from master branch only.
+# * Deploy built artifacts from release tags only.
 
 variables:
   # This will suppress any download for dependencies and plugins or upload messages which would clutter the console log.
@@ -70,16 +70,15 @@ sampling:
   trigger:
     include: .gitlab-ci/sampling.yml
 
-# gitlab does not accept artifacts of size > 10M in releases, and ours are 50M+
-# Hence the maven configuration will use the github mirror to perform releases.
+# Publish a release from the tag pushed by gitflow:release-finish: maven artifacts to the
+# GitLab maven registry, distributions to the generic package registry, a GitLab release
+# linking to them and the brew formula to dbnary/homebrew-tap (see jreleaser in pom.xml).
 deploy:jdk11:
   stage: deploy
-  variables:
-    JRELEASER_DRAFT: "false"
   script:
     - 'mvn $MAVEN_CLI_OPTS -s ci_settings.xml -Prelease deploy'
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web"'
       when: never
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: $CI_COMMIT_TAG
       when: on_success

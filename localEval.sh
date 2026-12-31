@@ -13,7 +13,7 @@
 ##   -L / -D      skip the local / versus extraction (reuse the previous one)
 ##   -V           verbose
 verbose=0
-origin=git@gitlab.com:gilles.serasset/dbnary.git
+origin=git@gitlab.com:dbnary/dbnary.git
 versus=develop
 dumps="${HOME}/dev/wiktionary/dumps"
 passlocalupdate=0

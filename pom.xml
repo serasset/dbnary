@@ -5,7 +5,7 @@
 
   <groupId>org.getalp</groupId>
   <artifactId>dbnary</artifactId>
-  <version>3.3.7</version>
+  <version>3.3.8</version>
   <packaging>pom</packaging>
 
   <inceptionYear>2010</inceptionYear>
@@ -73,7 +73,7 @@
 
   <issueManagement>
     <system>gitlab</system>
-    <url>https://gitlab.com/gilles.serasset/dbnary/-/issues</url>
+    <url>https://gitlab.com/dbnary/dbnary/-/issues</url>
   </issueManagement>
 
   <developers>
@@ -116,10 +116,10 @@
   </distributionManagement>
 
   <scm>
-    <connection>scm:git:ssh://git@gitlab.com:gilles.serasset/dbnary.git</connection>
-    <developerConnection>scm:git:ssh://git@gitlab.com:gilles.serasset/dbnary.git
+    <connection>scm:git:ssh://git@gitlab.com:dbnary/dbnary.git</connection>
+    <developerConnection>scm:git:ssh://git@gitlab.com:dbnary/dbnary.git
     </developerConnection>
-    <url>https://gitlab.com:gilles.serasset/dbnary</url>
+    <url>https://gitlab.com/dbnary/dbnary</url>
   </scm>
 
   <modules>
@@ -677,11 +677,12 @@
             <plugin>
               <groupId>org.jreleaser</groupId>
               <artifactId>jreleaser-maven-plugin</artifactId>
-              <version>1.2.0</version>
+              <version>1.27.0</version>
               <configuration>
                 <jreleaser>
                   <project>
                     <name>DBnary</name>
+                    <license>MIT</license>
                     <java>
                       <mainClass>${app.main.class}</mainClass>
                     </java>
@@ -689,36 +690,38 @@
                       <documentation>https://kaiko.getalp.org/static/reports/${project.version}</documentation>
                     </links>
                   </project>
+                  <!-- Release on GitLab, attached to the tag pushed by gitflow:release-finish.
+                       Distributions are too big for release attachments: they go to the generic
+                       package registry (one package per version) and the release links to them. -->
                   <release>
-                    <github>
-                      <owner>serasset</owner>
+                    <gitlab>
+                      <owner>dbnary</owner>
                       <name>dbnary</name>
-                      <!--host>gitlab.com</host-->
+                      <projectIdentifier>33561967</projectIdentifier>
+                      <tagName>{{projectVersion}}</tagName>
+                      <skipTag>true</skipTag>
+                      <branch>master</branch>
                       <overwrite>true</overwrite>
                       <commitAuthor>
                         <name>serasset</name>
                         <email>gilles.serasset@imag.fr</email>
                       </commitAuthor>
-                      <branch>master</branch>
-                      <!--artifacts>false</artifacts>
-                      <files>false</files-->
-                    </github>
-                    <!--gitlab>
-                      <owner>gilles.serasset</owner>
-                      <name>dbnary</name>
-                    </gitlab-->
+                      <uploadAssets>NEVER</uploadAssets>
+                      <uploadLinks>
+                        <gitlab>dbnary</gitlab>
+                      </uploadLinks>
+                    </gitlab>
                   </release>
-                  <!--upload>
+                  <upload>
                     <gitlab>
                       <dbnary>
                         <active>RELEASE</active>
-                        <artifacts>true</artifacts>
                         <host>gitlab.com</host>
-                        <packageName>dbnary</packageName>
                         <projectIdentifier>33561967</projectIdentifier>
+                        <packageName>dbnary</packageName>
                       </dbnary>
                     </gitlab>
-                  </upload-->
+                  </upload>
                   <distributions>
                     <dbnary>
                       <tags>
@@ -742,14 +745,17 @@
                     <brew>
                       <active>RELEASE</active>
                       <multiPlatform>true</multiPlatform>
+                      <downloadUrl>https://gitlab.com/api/v4/projects/33561967/packages/generic/dbnary/{{projectVersion}}/{{artifactFile}}</downloadUrl>
+                      <repository>
+                        <owner>dbnary</owner>
+                        <name>homebrew-tap</name>
+                        <branch>main</branch>
+                        <extraProperties>
+                          <projectIdentifier>90945858</projectIdentifier>
+                        </extraProperties>
+                      </repository>
                     </brew>
                   </packagers>
-                    <announce>
-                      <twitter>
-                        <active>ALWAYS</active>
-                        <status>🚀 {{projectNameCapitalized}} {{projectVersion}} has been released! {{releaseNotesUrl}}</status>
-                      </twitter>
-                    </announce>
                 </jreleaser>
               </configuration>
               <executions>

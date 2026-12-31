@@ -79,7 +79,7 @@
       <!-- provide a more recent json library -->
       <groupId>org.json</groupId>
       <artifactId>json</artifactId>
-      <version>20240205</version>
+      <version>20261213</version>
     </dependency>
     <dependency>
       <groupId>org.getalp</groupId>

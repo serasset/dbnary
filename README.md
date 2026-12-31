@@ -1,5 +1,5 @@
 <!-- [![SonarCloud](https://sonarcloud.io/images/project_badges/sonarcloud-white.svg)](https://sonarcloud.io/dashboard?id=serasset_dbnary)-->
-[![Codacy Badge](https://app.codacy.com/project/badge/Grade/ac93a96d001346a1818b5ebeafe80213)](https://www.codacy.com/gl/gilles.serasset/dbnary/dashboard?utm_source=gitlab.com&amp;utm_medium=referral&amp;utm_content=gilles.serasset/dbnary&amp;utm_campaign=Badge_Grade)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/ac93a96d001346a1818b5ebeafe80213)](https://www.codacy.com/gl/dbnary/dbnary/dashboard?utm_source=gitlab.com&amp;utm_medium=referral&amp;utm_content=dbnary/dbnary&amp;utm_campaign=Badge_Grade)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/serasset/dbnary)
 # DBnary extractor #
 
@@ -21,8 +21,15 @@ This repository hosts the programs that extracted the data from Wiktionary. It d
 
 The DBnary extractor utilities are now packaged as a homebrew java application. Just install it with : 
 ```bash
-brew install serasset/tap/dbnary
+brew tap dbnary/tap https://gitlab.com/dbnary/homebrew-tap
+brew install dbnary
 ```
+
+If you installed it from the former GitHub tap (`serasset/tap`), switch to the new one with
+`brew uninstall dbnary && brew untap serasset/tap`, then run the commands above.
+
+Release archives (zip and tar.gz) of each version are also available from the
+[releases page](https://gitlab.com/dbnary/dbnary/-/releases).
 
 This will install the DBnary commands along with all dependencies in the homebrew directory.
 

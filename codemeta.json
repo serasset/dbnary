@@ -21,12 +21,12 @@
       "startDate": "2010-04-27"
     }
   ],
-  "codeRepository": "git+https://gitlab.com/gilles.serasset/dbnary.git",
+  "codeRepository": "git+https://gitlab.com/dbnary/dbnary.git",
   "dateCreated": "2010-04-27",
   "dateModified": "2024-08-20",
   "datePublished": "2013-05-07",
   "description": "DBnary is an attempt to extract as many lexical data as possible from as many Wiktionary Language Editions as possible, in a structured (RDF) way, using standard lexicon ontology vocabulary (ontolex).\nThe extracted data is kept in sync with Wiktionary each time a new dump is generated and is available from http://kaiko.getalp.org/about-dbnary (more info is contained there).\nThe current repository contains the extraction programs, currently handling 25 language editions.",
-  "downloadUrl": "https://github.com/serasset/dbnary/releases/download/v3.1.23/dbnary-commands-3.1.23.zip",
+  "downloadUrl": "https://gitlab.com/api/v4/projects/33561967/packages/generic/dbnary/3.3.7/dbnary-commands-3.3.7.zip",
   "isPartOf": "https://kaiko.getalp.org/about-dbnary",
   "keywords": [
     "Lexicon",
@@ -48,12 +48,12 @@
     "SPARQL"
   ],
   "runtimePlatform": "JVM",
-  "version": "3.1.23",
+  "version": "3.3.7",
   "codemeta:contIntegration": {
-    "id": "https://gitlab.com/gilles.serasset/dbnary/-/pipelines"
+    "id": "https://gitlab.com/dbnary/dbnary/-/pipelines"
   },
-  "continuousIntegration": "https://gitlab.com/gilles.serasset/dbnary/-/pipelines",
+  "continuousIntegration": "https://gitlab.com/dbnary/dbnary/-/pipelines",
   "developmentStatus": "active",
   "isSourceCodeOf": "DBnary dataset",
-  "issueTracker": "https://gitlab.com/gilles.serasset/dbnary/-/issues/"
+  "issueTracker": "https://gitlab.com/dbnary/dbnary/-/issues/"
 }

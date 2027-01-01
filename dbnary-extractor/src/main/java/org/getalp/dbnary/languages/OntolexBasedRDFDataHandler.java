@@ -29,7 +29,6 @@ import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.rdf.model.Property;
 import org.apache.jena.rdf.model.RDFNode;
-import org.apache.jena.rdf.model.ReifiedStatement;
 import org.apache.jena.rdf.model.ResIterator;
 import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.rdf.model.ResourceFactory;
@@ -735,7 +734,8 @@ public class OntolexBasedRDFDataHandler extends DbnaryModel implements IWiktiona
 
   protected String computeOtherFormResourceName(Resource lexEntry, HashSet<PropertyObjectPair> properties) {
     String lexEntryLocalName = lexEntry.getLocalName();
-    String compactProperties = DatatypeConverter.printBase64Binary(BigInteger.valueOf(properties.hashCode()).toByteArray()).replaceAll("[/=+]", "-");
+    String compactProperties = DatatypeConverter
+        .printBase64Binary(BigInteger.valueOf(properties.stream().mapToInt(PropertyObjectPair::stableHashCode).sum()).toByteArray()).replaceAll("[/=+]", "-");
 
     return "__wf_" + compactProperties + "_" + lexEntryLocalName;
   }
@@ -758,11 +758,16 @@ public class OntolexBasedRDFDataHandler extends DbnaryModel implements IWiktiona
     aBox.add(target, DBnaryOnt.derivedFrom, currentLexEntry);
     Statement derivStmt = aBox.createStatement(target, DBnaryOnt.derivedFrom, currentLexEntry);
     if (null != note && !note.trim().isEmpty()) {
-      ReifiedStatement derivReifiedStmt = derivStmt.createReifiedStatement(getDerivationStatementId(derived));
+      Resource derivReifiedStmt = reify(derivStmt, getDerivationStatementId(derived));
       derivReifiedStmt.addLiteral(SkosOnt.note, note);
-      derivStmt = derivReifiedStmt.getStatement();
     }
     aBox.add(derivStmt);
+  }
+
+  /** Standard RDF reification of s (rdf:Statement, rdf:subject, rdf:predicate, rdf:object). */
+  protected Resource reify(Statement s, String uri) {
+    return s.getModel().createResource(uri, RDF.Statement).addProperty(RDF.subject, s.getSubject()).addProperty(RDF.predicate, s.getPredicate())
+        .addProperty(RDF.object, s.getObject());
   }
 
   public String getDerivationStatementId(String derived) {
@@ -906,8 +911,7 @@ public class OntolexBasedRDFDataHandler extends DbnaryModel implements IWiktiona
       return;
     }
 
-    // TODO: for Jena 5.x these class will disappear, Check ReifierStd class in jena
-    ReifiedStatement rnymR = nymR.createReifiedStatement(computeNymId(nymRelation));
+    Resource rnymR = reify(nymR, computeNymId(nymRelation));
     if (gloss != null) {
       rnymR.addProperty(DBnaryOnt.gloss, gloss);
     }

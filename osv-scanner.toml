@@ -1,0 +1,32 @@
+# Accepted known vulnerabilities for the dependency-audit CI job (osv-scanner).
+# Every entry needs a reason and an expiry date: when ignoreUntil passes, the audit fails again
+# and the exception must be re-evaluated (bump the dependency, or extend the date with a reason).
+
+# libthrift 0.19.0 (via Jena 4.10): libthrift >= 0.23 breaks the Jena 4.10 TDB2 node table
+# (NotImplementedException TReadAppendFileTransport.getConfiguration). Only our own temporary
+# TDB2 store is read, no untrusted Thrift input. Remove when Jena is upgraded, see #199.
+
+[[IgnoredVulns]]
+id = "GHSA-6h9h-5c4r-fqgf"
+ignoreUntil = 2027-04-01
+reason = "libthrift >= 0.23 breaks Jena 4.10 TDB2; see #199"
+
+[[IgnoredVulns]]
+id = "GHSA-7pwc-h2j2-rjgj"
+ignoreUntil = 2027-04-01
+reason = "libthrift >= 0.23 breaks Jena 4.10 TDB2; see #199"
+
+[[IgnoredVulns]]
+id = "GHSA-8wv5-x4w7-5gww"
+ignoreUntil = 2027-04-01
+reason = "libthrift >= 0.23 breaks Jena 4.10 TDB2; see #199"
+
+[[IgnoredVulns]]
+id = "GHSA-g9fj-fh28-776p"
+ignoreUntil = 2027-04-01
+reason = "libthrift >= 0.23 breaks Jena 4.10 TDB2; see #199"
+
+[[IgnoredVulns]]
+id = "GHSA-gf47-qgg5-9g9q"
+ignoreUntil = 2027-04-01
+reason = "libthrift >= 0.23 breaks Jena 4.10 TDB2; see #199"

@@ -38,23 +38,23 @@
     <maven.compiler.release>${java.version}</maven.compiler.release>
 
     <junit4.version>4.13.2</junit4.version>
-    <junit5.version>5.8.2</junit5.version>
+    <junit5.version>6.1.3</junit5.version>
     <!--jaxb.api.version>2.3.0</jaxb.api.version>
     <jaxb.core.version>2.3.0.1</jaxb.core.version-->
     <javax.activation.version>1.2.0</javax.activation.version>
-    <slf4j.version>2.0.17</slf4j.version>
+    <slf4j.version>2.0.20</slf4j.version>
     <jena.version>4.10.0</jena.version>
     <scalaBinaryVersion>2.13</scalaBinaryVersion>
 
 
     <!-- Maven plugin versions -->
-    <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
-    <maven-failsafe-plugin.version>3.5.5</maven-failsafe-plugin.version>
-    <maven-surefire-plugin.version>3.5.5</maven-surefire-plugin.version>
-    <jacoco-maven-plugin.version>0.8.14</jacoco-maven-plugin.version>
+    <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+    <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
+    <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
+    <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
 
     <!-- Sonar -->
-    <sonar-maven-plugin.version>5.5.0.6356</sonar-maven-plugin.version>
+    <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
     <sonar.projectName>dbnary</sonar.projectName>
     <sonar.coverage.jacoco.xmlReportPaths>
       ${project.build.directory}/site/jacoco/jacoco.xml,${project.build.directory}/site/jacoco-aggregate/jacoco.xml
@@ -139,7 +139,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-javadoc-plugin</artifactId>
-        <version>3.3.1</version>
+        <version>3.12.0</version>
         <configuration>
           <failOnError>false</failOnError>
           <source>${maven.compiler.release}</source>
@@ -276,29 +276,29 @@
       <dependency>
         <groupId>com.sun.xml.bind</groupId>
         <artifactId>jaxb-impl</artifactId>
-        <version>4.0.7</version>
+        <version>4.0.10</version>
         <scope>compile</scope>
       </dependency>
       <dependency>
         <groupId>jakarta.xml.bind</groupId>
         <artifactId>jakarta.xml.bind-api</artifactId>
-        <version>4.0.5</version>
+        <version>4.0.6</version>
       </dependency>
       <dependency>
         <groupId>org.codehaus.woodstox</groupId>
         <artifactId>stax2-api</artifactId>
-        <version>4.2.1</version>
+        <version>4.3.3</version>
       </dependency>
       <dependency>
         <groupId>com.fasterxml.woodstox</groupId>
         <artifactId>woodstox-core</artifactId>
-        <version>6.4.0</version>
+        <version>7.3.0</version>
       </dependency>
-      <!-- aligns jackson-core/annotations/databind (2.18 is a long-term-support line) -->
+      <!-- aligns jackson-core/annotations/databind versions -->
       <dependency>
         <groupId>com.fasterxml.jackson</groupId>
         <artifactId>jackson-bom</artifactId>
-        <version>2.18.13</version>
+        <version>2.23.1</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -317,7 +317,7 @@
       <dependency>
         <groupId>commons-cli</groupId>
         <artifactId>commons-cli</artifactId>
-        <version>1.9.0</version>
+        <version>1.11.0</version>
         <type>jar</type>
       </dependency>
       <dependency>
@@ -328,12 +328,12 @@
       <dependency>
         <groupId>org.apache.commons</groupId>
         <artifactId>commons-lang3</artifactId>
-        <version>3.20.0</version>
+        <version>3.22.0</version>
       </dependency>
       <dependency>
         <groupId>commons-io</groupId>
         <artifactId>commons-io</artifactId>
-        <version>2.17.0</version>
+        <version>2.22.0</version>
       </dependency>
       <dependency>
         <groupId>org.apache.httpcomponents</groupId>
@@ -348,7 +348,7 @@
       <dependency>
         <groupId>info.picocli</groupId>
         <artifactId>picocli</artifactId>
-        <version>4.7.5</version>
+        <version>4.7.7</version>
       </dependency>
 
 
@@ -362,12 +362,12 @@
       <dependency>
         <groupId>org.scala-lang.modules</groupId>
         <artifactId>scala-parser-combinators_${scalaBinaryVersion}</artifactId>
-        <version>2.4.0</version>
+        <version>2.5.0</version>
       </dependency>
       <dependency>
         <groupId>com.typesafe.scala-logging</groupId>
         <artifactId>scala-logging_${scalaBinaryVersion}</artifactId>
-        <version>3.9.5</version>
+        <version>4.0.0</version>
       </dependency>
 
       <!-- uses slf4j in all modules -->
@@ -403,7 +403,7 @@
       <dependency>
         <groupId>org.hamcrest</groupId>
         <artifactId>hamcrest-core</artifactId>
-        <version>2.2</version>
+        <version>3.0</version>
         <scope>test</scope>
       </dependency>
     </dependencies>
@@ -414,12 +414,12 @@
       <!--extension>
         <groupId>org.apache.maven.wagon</groupId>
         <artifactId>wagon-ssh</artifactId>
-        <version>3.4.0</version>
+        <version>3.5.3</version>
       </extension-->
       <extension>
         <groupId>org.apache.maven.wagon</groupId>
         <artifactId>wagon-ssh-external</artifactId>
-        <version>3.5.1</version>
+        <version>3.5.3</version>
       </extension>
     </extensions>
 
@@ -427,7 +427,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>versions-maven-plugin</artifactId>
-        <version>2.7</version>
+        <version>2.26.0</version>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -453,20 +453,6 @@
         </configuration>
       </plugin>
       <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>native2ascii-maven-plugin</artifactId>
-        <version>1.0-beta-1</version>
-        <executions>
-          <execution>
-            <goals>
-              <goal>native2ascii</goal>
-            </goals>
-            <configuration>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-      <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
         <configuration>
@@ -487,7 +473,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-source-plugin</artifactId>
-        <version>3.2.1</version>
+        <version>3.5.0</version>
         <executions>
           <execution>
             <id>attach-sources</id>
@@ -500,7 +486,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>license-maven-plugin</artifactId>
-        <version>2.0.0</version>
+        <version>2.11.0</version>
         <configuration>
           <verbose>true</verbose>
           <copyrightOwners>Gilles Sérasset, Université Grenoble Alpes</copyrightOwners>
@@ -519,7 +505,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>3.0.0</version>
+        <version>3.8.0</version>
         <executions>
           <execution>
             <id>enforce-maven</id>
@@ -529,7 +515,7 @@
             <configuration>
               <rules>
                 <requireMavenVersion>
-                  <version>[3.5.4,)</version>
+                  <version>[3.9.0,)</version>
                 </requireMavenVersion>
               </rules>
             </configuration>
@@ -548,42 +534,44 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-project-info-reports-plugin</artifactId>
-          <version>3.1.2</version>
+          <version>3.9.0</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-jar-plugin</artifactId>
-          <version>3.2.0</version>
+          <version>3.5.1</version>
         </plugin>
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>buildnumber-maven-plugin</artifactId>
-          <version>1.4</version>
+          <version>3.4.1</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-site-plugin</artifactId>
-          <version>3.9.1</version>
+          <version>3.22.0</version>
           <configuration>
             <outputEncoding>UTF-8</outputEncoding>
+            <!-- "Last Published" date: the build time, not the reproducible-build default (1980-02-01) -->
+            <outputTimestamp>${maven.build.timestamp}</outputTimestamp>
           </configuration>
           <dependencies>
             <dependency><!-- add support for ssh/scp -->
               <groupId>org.apache.maven.wagon</groupId>
               <artifactId>wagon-ssh-external</artifactId>
-              <version>3.5.1</version>
+              <version>3.5.3</version>
             </dependency>
           </dependencies>
         </plugin>
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>exec-maven-plugin</artifactId>
-          <version>3.0.0</version>
+          <version>3.8.0</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-shade-plugin</artifactId>
-          <version>3.2.4</version>
+          <version>3.6.2</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -593,7 +581,7 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-assembly-plugin</artifactId>
-          <version>3.5.0</version>
+          <version>3.8.0</version>
         </plugin>
         <plugin>
           <groupId>org.jacoco</groupId>
@@ -636,6 +624,7 @@
         <plugin>
           <groupId>net.revelc.code.formatter</groupId>
           <artifactId>formatter-maven-plugin</artifactId>
+          <!-- 2.29.0 mangles record-pattern switch cases, e.g. est/WiktionaryExtractor -->
           <version>2.23.0</version>
           <executions>
             <execution>
@@ -658,7 +647,7 @@
         <plugin>
           <groupId>net.alchim31.maven</groupId>
           <artifactId>scala-maven-plugin</artifactId>
-          <version>4.9.10</version>
+          <version>4.10.3</version>
         </plugin>
       </plugins>
     </pluginManagement>
@@ -684,7 +673,7 @@
             <plugin>
               <groupId>org.jreleaser</groupId>
               <artifactId>jreleaser-maven-plugin</artifactId>
-              <version>1.27.0</version>
+              <version>1.28.0</version>
               <configuration>
                 <jreleaser>
                   <project>

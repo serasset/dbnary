@@ -60,18 +60,14 @@ public class GetExtractedSemnet extends Extractor implements Callable<Integer> {
     postProcessAfterExtraction(VersionProvider.getDumpVersion(wi.getDumpFile().getName()));
 
     for (ExtractionFeature f : features.getEndolexFeatures()) {
-      if (!f.equals(ExtractionFeature.HDT)) {
-        System.out.println("----------- " + f + " ----------");
-        dumpBox(f, false, System.out);
-      }
+      System.out.println("----------- " + f + " ----------");
+      dumpBox(f, false, System.out);
     }
 
     if (null != features.getExolexFeatures()) {
       for (ExtractionFeature f : features.getExolexFeatures()) {
-        if (!f.equals(ExtractionFeature.HDT)) {
-          System.out.println("----------- EXOLEX: " + f + " ----------");
-          dumpBox(f, true, System.out);
-        }
+        System.out.println("----------- EXOLEX: " + f + " ----------");
+        dumpBox(f, true, System.out);
       }
     }
     cleanupHandlers();

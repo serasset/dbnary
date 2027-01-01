@@ -129,7 +129,6 @@
     <module>dbnary-commons</module>
     <module>build-tools</module>
     <module>rdf-utils</module>
-    <module>dbnary-hdt</module>
     <module>dbnary-commands</module>
     <module>dbnary-wikitext</module>
     <module>dbnary-jena-libs</module>

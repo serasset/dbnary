@@ -198,24 +198,13 @@ public class ExtractWiktionary extends Extractor implements Callable<Integer> {
 
       Files.createDirectories(prefs.getExtractionDir(lm.getLanguage()));
       for (ExtractionFeature f : features.getEndolexFeatures()) {
-        if (!f.equals(ExtractionFeature.HDT)) {
-          saveBox(f, false);
-        }
+        saveBox(f, false);
       }
 
       if (null != features.getExolexFeatures()) {
         for (ExtractionFeature f : features.getExolexFeatures()) {
-          if (!f.equals(ExtractionFeature.HDT)) {
-            saveBox(f, true);
-          }
+          saveBox(f, true);
         }
-      }
-
-      if (wdh.getEndolexFeatureBox(ExtractionFeature.HDT) != null) {
-        saveAllAsHDT(false);
-      }
-      if (wdh.getExolexFeatureBox(ExtractionFeature.HDT) != null) {
-        saveAllAsHDT(true);
       }
     } finally {
       cleanupHandlers();
@@ -249,20 +238,6 @@ public class ExtractWiktionary extends Extractor implements Callable<Integer> {
       wdh.dump(model, ostream, features.getOutputFormat());
     } catch (IOException e) {
       spec.commandLine().getErr().println("Caught IOException while printing extracted data: " + e.getLocalizedMessage());
-      // e.printStackTrace(spec.commandLine().getErr());
-      throw e;
-    }
-  }
-
-  private void saveAllAsHDT(boolean isExolex) throws IOException {
-    File hdtOutputFile =
-        prefs.outputFileForFeature(ExtractionFeature.HDT, lm.getLanguage(), suffix, features.getOutputFormat(), batch.doCompress(), isExolex).toFile();
-    try (OutputStream ostream =
-        batch.doCompress() ? new BZip2CompressorOutputStream(new FileOutputStream(hdtOutputFile)) : new FileOutputStream(hdtOutputFile)) {
-      spec.commandLine().getErr().format("Dumping all features as a single HDT file in %s.%n", hdtOutputFile);
-      wdh.dumpAllFeaturesAsHDT(ostream, isExolex);
-    } catch (IOException e) {
-      spec.commandLine().getErr().println("Caught IOException while producing HDT file: \n" + e.getLocalizedMessage());
       // e.printStackTrace(spec.commandLine().getErr());
       throw e;
     }

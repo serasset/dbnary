@@ -19,7 +19,6 @@ The root `pom.xml` is a Maven aggregator (`org.getalp:dbnary`) with these module
 | `rdf-utils` | Small RDF CLI tools: `RDFDiff`, `SummarizeDifferences`, and `schemagenIfNewer` (used at build time by `dbnary-ontology`). |
 | `dbnary-ontology` | Ontology files (OWL/TTL) and the Java vocabulary classes generated from them. |
 | `dbnary-wikitext` | Generic wikitext parser and event/sequence filtering API (Java + Scala parser combinators). |
-| `dbnary-hdt` | *Deprecated.* Conversion of Jena models to HDT (`Models2HDT`, `RDF2HDT`). |
 | `dbnary-enhancer` | Post-extraction enhancement: disambiguation of translation sources, similarity measures, evaluation stats. |
 | `dbnary-extractor` | The core: per-language Wiktionary extractors, the RDF data handlers, morphology, statistics. |
 | `dbnary-commands` | The `dbnary` command-line tool (picocli) and the binary distribution assembly. |
@@ -35,7 +34,6 @@ graph TD
     rdf[rdf-utils]
     onto[dbnary-ontology]
     enh[dbnary-enhancer]
-    hdt[dbnary-hdt]
     ext[dbnary-extractor]
     cmd[dbnary-commands]
 
@@ -45,12 +43,10 @@ graph TD
     onto --> enh
     commons --> enh
     jena --> enh
-    jena --> hdt
     onto --> ext
     commons --> ext
     enh --> ext
     wikitext --> ext
-    hdt --> ext
     jena --> ext
     ext --> cmd
     rdf --> cmd
@@ -201,8 +197,7 @@ code lineage, not necessarily history.
 
 `ExtractionFeature` defines the separate RDF models (“feature boxes”) produced per
 language: `MAIN` (ontolex), `MORPHOLOGY`, `ETYMOLOGY`, `LIME`, `ENHANCEMENT`,
-`STATISTICS`, and `HDT` (all features combined into a single HDT file —
-deprecated).
+and `STATISTICS`.
 
 Each feature exists in two flavours:
 
@@ -221,12 +216,6 @@ Post-processing of extracted data:
 
 It is called in-process by `AbstractWiktionaryExtractor` when the `ENHANCEMENT`
 feature is enabled.
-
-### `dbnary-hdt`
-
-**Deprecated.** `Models2HDT` serializes a set of Jena models into a single HDT file
-(used for the `HDT` feature); `RDF2HDT` converts RDF files. Not part of the
-production flow anymore.
 
 ### `dbnary-commands`
 

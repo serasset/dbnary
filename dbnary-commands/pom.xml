@@ -32,7 +32,7 @@
       <groupId>info.picocli</groupId>
       <artifactId>picocli</artifactId>
     </dependency>
-    <!-- Force non-vulnerable version of common compress (HDT comes with 1.20) -->
+    <!-- bzip2 compression of extracts -->
     <dependency>
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-compress</artifactId>

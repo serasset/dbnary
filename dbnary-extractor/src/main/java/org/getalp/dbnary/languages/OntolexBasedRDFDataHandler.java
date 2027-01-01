@@ -61,7 +61,6 @@ import org.getalp.dbnary.api.IWiktionaryDataHandler;
 import org.getalp.dbnary.commons.HierarchicalSenseNumber;
 import org.getalp.dbnary.enhancer.evaluation.EvaluationStats;
 import org.getalp.dbnary.enhancer.evaluation.TranslationGlossesStat;
-import org.getalp.dbnary.hdt.Models2HDT;
 import org.getalp.dbnary.model.DbnaryModel;
 import org.getalp.dbnary.model.NymRelation;
 import org.getalp.dbnary.morphology.InflectionData;
@@ -1057,13 +1056,6 @@ public class OntolexBasedRDFDataHandler extends DbnaryModel implements IWiktiona
     if (null != box) {
       box.write(out, format);
     }
-  }
-
-  @Override
-  public void dumpAllFeaturesAsHDT(OutputStream ostream, boolean isExolex) {
-    Map<ExtractionFeature, Model> features = isExolex ? exolexFeatureBoxes : endolexFeatureBoxes;
-    Model[] boxes = features.values().toArray(new Model[0]);
-    new Models2HDT().models2hdt(ostream, getPrefix(), boxes);
   }
 
   @Override

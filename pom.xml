@@ -656,6 +656,8 @@
               <artifactId>jreleaser-maven-plugin</artifactId>
               <version>1.28.0</version>
               <configuration>
+                <!-- run from dbnary-commands: look for the git repository in parent dirs (needed since 1.2x) -->
+                <gitRootSearch>true</gitRootSearch>
                 <jreleaser>
                   <project>
                     <name>DBnary</name>

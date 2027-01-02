@@ -1,9 +1,9 @@
 package org.getalp.dbnary.cli;
 
-import com.github.jsonldjava.shaded.com.google.common.io.Files;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.Charset;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
 import org.apache.jena.rdf.model.Model;
@@ -30,7 +30,7 @@ public class GetExtractedSemnet extends Extractor implements Callable<Integer> {
   @Option(names = {"--entries"}, description = "take the list of entries from the specified file instead of remaining arguments.", arity = "1")
   protected void getEntriesFromFile(Path entriesFile) {
     try {
-      entriesFromFile = Files.readLines(entriesFile.toFile(), Charset.defaultCharset()).toArray(new String[0]);
+      entriesFromFile = Files.readAllLines(entriesFile, Charset.defaultCharset()).toArray(new String[0]);
     } catch (IOException e) {
       throw new RuntimeException("Could not read the list of entries.", e);
     }

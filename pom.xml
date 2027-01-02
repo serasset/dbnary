@@ -43,7 +43,7 @@
     <jaxb.core.version>2.3.0.1</jaxb.core.version-->
     <javax.activation.version>1.2.0</javax.activation.version>
     <slf4j.version>2.0.20</slf4j.version>
-    <jena.version>4.10.0</jena.version>
+    <jena.version>6.4.0</jena.version>
     <scalaBinaryVersion>2.13</scalaBinaryVersion>
 
 
@@ -191,11 +191,6 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-compress</artifactId>
           </exclusion>
-          <!-- protobuf version included in jena has a vulnerability -->
-          <exclusion>
-            <groupId>com.google.protobuf</groupId>
-            <artifactId>protobuf-java</artifactId>
-          </exclusion>
         </exclusions>
       </dependency>
       <dependency>
@@ -235,11 +230,6 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-codec</artifactId>
           </exclusion>
-          <!-- protobuf version included in jena has a vulnerability -->
-          <exclusion>
-            <groupId>com.google.protobuf</groupId>
-            <artifactId>protobuf-java</artifactId>
-          </exclusion>
         </exclusions>
       </dependency>
       <dependency>
@@ -247,15 +237,6 @@
         <artifactId>jena-cmds</artifactId>
         <version>${jena.version}</version>
       </dependency>
-      <dependency>
-        <groupId>com.google.protobuf</groupId>
-        <artifactId>protobuf-java</artifactId>
-        <version>3.25.9</version>
-      </dependency>
-      <!-- libthrift 0.19.0 brought by jena-arq 4.10.0 has known vulnerabilities, but cannot be
-           overridden: libthrift >= 0.23 breaks the TDB2 node table of Jena 4.10
-           (NotImplementedException: TReadAppendFileTransport.getConfiguration). It goes away with
-           the Jena upgrade (#199). -->
 
       <!-- Java 6 = JAXB version 2.0   -->
       <!-- Java 7 = JAXB version 2.2.3 -->

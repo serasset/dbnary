@@ -18,6 +18,29 @@ public class PropertyObjectPair extends SimpleImmutableEntry<Property, RDFNode> 
     super(p, o);
   }
 
+  /**
+   * Hash code that does not depend on the Jena version. It reproduces the value Jena 4 gave to
+   * {@link #hashCode()}, so that the form URIs built from it stay stable across releases (Jena 5+
+   * changed all node hash codes).
+   */
+  public int stableHashCode() {
+    return stableHashCode(getKey()) ^ stableHashCode(getValue());
+  }
+
+  private static int stableHashCode(RDFNode n) {
+    Object label;
+    if (n.isURIResource()) {
+      label = n.asResource().getURI();
+    } else if (n.isAnon()) {
+      label = n.asResource().getId().getLabelString();
+    } else {
+      // Jena 4 hashed the literal value (the lexical form for strings, whatever the language)
+      Literal l = n.asLiteral();
+      label = l.getDatatype().isValid(l.getLexicalForm()) ? l.getValue() : l.getLexicalForm();
+    }
+    return label.hashCode() * 31;
+  }
+
   public Resource getResource() {
     return getValue().asResource();
   }

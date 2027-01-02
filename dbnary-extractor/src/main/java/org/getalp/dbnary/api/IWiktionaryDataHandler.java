@@ -191,8 +191,6 @@ public interface IWiktionaryDataHandler {
 
   void computeStatistics(Model statsModel, Model sourceModel, String dumpVersion);
 
-  void dumpAllFeaturesAsHDT(OutputStream ostream, boolean isExolex);
-
   Resource addTo(Resource target, Set<Pair<Property, RDFNode>> pv);
 
   Resource addToCurrentWordSense(Set<Pair<Property, RDFNode>> context);

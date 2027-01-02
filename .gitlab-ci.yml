@@ -82,3 +82,36 @@ deploy:jdk11:
       when: never
     - if: $CI_COMMIT_TAG
       when: on_success
+
+# Dependency vulnerability audit: CycloneDX SBOM of the runtime dependencies, checked with
+# osv-scanner against the OSV database. Accepted vulnerabilities are listed, with a reason
+# and an expiry date, in osv-scanner.toml. Warns (never blocks) on develop/master pushes;
+# fails in the weekly master schedule (DEPENDENCY_AUDIT=true), which emails the failure.
+.audit-rules: &audit-rules
+  rules:
+    - if: '$DEPENDENCY_AUDIT == "true"'
+      when: on_success
+    - if: '$CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH)'
+      allow_failure: true
+
+sbom:
+  stage: build
+  <<: *audit-rules
+  script:
+    - 'mvn $MAVEN_CLI_OPTS -q org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom -DoutputFormat=json -DincludeTestScope=false'
+  artifacts:
+    paths:
+      - target/bom.json
+    expire_in: 30 days
+
+dependency-audit:
+  stage: test
+  <<: *audit-rules
+  needs: [sbom]
+  image:
+    name: ghcr.io/google/osv-scanner:v2.8.1
+    entrypoint: [""]
+  cache: []
+  script:
+    # osv-scanner only recognizes a CycloneDX SBOM named bom.json
+    - /osv-scanner scan -L target/bom.json --config osv-scanner.toml

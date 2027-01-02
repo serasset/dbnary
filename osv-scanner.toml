@@ -1,0 +1,4 @@
+# Accepted known vulnerabilities for the dependency-audit CI job (osv-scanner).
+# Every entry needs a reason and an expiry date: when ignoreUntil passes, the audit fails again
+# and the exception must be re-evaluated (bump the dependency, or extend the date with a reason).
+

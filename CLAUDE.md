@@ -38,3 +38,11 @@ suggests raw `git merge` / `git push` / PR steps, substitute the
 `mvn gitflow:*` goals above instead** — they handle both the git-flow branch
 mechanics and the Maven version bump together, and skipping them desyncs the
 POM version from the branch state.
+
+## Dependency audit
+
+CI jobs `sbom` + `dependency-audit` (osv-scanner) warn on develop/master pushes and
+fail in the weekly master schedule (`DEPENDENCY_AUDIT=true`). On a failure: bump the
+dependency (usually a `dependencyManagement` override in the root `pom.xml`, then check
+with `localEval.sh`, which uses `--tdb`), or add a dated `[[IgnoredVulns]]` entry with a
+reason to `osv-scanner.toml`. Local run: `mvn -q org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom -DoutputFormat=json -DincludeTestScope=false && osv-scanner scan -L target/bom.json --config osv-scanner.toml`.

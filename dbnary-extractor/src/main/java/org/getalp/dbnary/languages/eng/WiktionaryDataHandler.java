@@ -11,7 +11,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.Property;
-import org.apache.jena.rdf.model.ReifiedStatement;
 import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.rdf.model.ResourceFactory;
 import org.apache.jena.rdf.model.Statement;
@@ -662,7 +661,7 @@ public class WiktionaryDataHandler extends OntolexBasedRDFDataHandler {
     if (null == pos && null == glossResource && null == targetGlossResource)
       return;
 
-    ReifiedStatement rnymR = nymR.createReifiedStatement(computeNymId(nym, uriEncode(currentPagename())));
+    Resource rnymR = reify(nymR, computeNymId(nym, uriEncode(currentPagename())));
 
     if (null != pos) {
       rnymR.addProperty(DBnaryOnt.partOfSpeech, pos);
@@ -716,7 +715,7 @@ public class WiktionaryDataHandler extends OntolexBasedRDFDataHandler {
       }
 
       if (glossResource != null) {
-        ReifiedStatement rnymR = nymR.createReifiedStatement(computeNymId(currentNym, uriEncode(currentPagename())));
+        Resource rnymR = reify(nymR, computeNymId(currentNym, uriEncode(currentPagename())));
         rnymR.addProperty(DBnaryOnt.gloss, glossResource);
       }
     } catch (NullPointerException npe) {

@@ -31,12 +31,8 @@ public class ExtractionPreferences {
       fnb.append("_");
       fnb.append(suffix);
     }
-    if (feature.equals(ExtractionFeature.HDT)) {
-      fnb.append(".hdt");
-    } else {
-      fnb.append(".");
-      fnb.append(RDFFormats.getExtension(outputFormat));
-    }
+    fnb.append(".");
+    fnb.append(RDFFormats.getExtension(outputFormat));
     if (compress) {
       fnb.append(".bz2");
     }

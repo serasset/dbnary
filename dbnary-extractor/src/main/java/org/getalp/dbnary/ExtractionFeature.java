@@ -3,7 +3,7 @@ package org.getalp.dbnary;
 import java.util.Locale;
 
 public enum ExtractionFeature {
-  MAIN("ontolex"), MORPHOLOGY, ETYMOLOGY, LIME, ENHANCEMENT, STATISTICS, HDT("combined");
+  MAIN("ontolex"), MORPHOLOGY, ETYMOLOGY, LIME, ENHANCEMENT, STATISTICS;
 
   private final String printableName;
 

@@ -5,7 +5,7 @@
   <parent>
     <artifactId>dbnary</artifactId>
     <groupId>org.getalp</groupId>
-    <version>3.4</version>
+    <version>3.4.1</version>
   </parent>
 
   <modelVersion>4.0.0</modelVersion>
@@ -68,7 +68,7 @@
       <dependency>
           <groupId>org.jetbrains</groupId>
           <artifactId>annotations</artifactId>
-          <version>13.0</version>
+          <version>26.1.0</version>
           <scope>compile</scope>
       </dependency>
   </dependencies>

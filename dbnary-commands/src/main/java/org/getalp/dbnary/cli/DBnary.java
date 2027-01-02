@@ -1,6 +1,7 @@
 package org.getalp.dbnary.cli;
 
 import java.nio.file.Path;
+import org.apache.jena.riot.RIOT;
 import org.getalp.dbnary.cli.utils.ShortErrorMessageHandler;
 import org.getalp.dbnary.cli.utils.VersionProvider;
 import org.slf4j.simple.SimpleLogger;
@@ -61,6 +62,8 @@ public class DBnary {
   }
 
   public static void main(String[] args) {
+    // Jena 5+ writes Turtle "PREFIX" directives by default; keep "@prefix" in published dumps
+    RIOT.getContext().set(RIOT.symTurtleDirectiveStyle, "at");
     CommandLine cmd = new CommandLine(new DBnary()).setParameterExceptionHandler(new ShortErrorMessageHandler());
     int exitCode = cmd.execute(args);
     System.exit(exitCode);

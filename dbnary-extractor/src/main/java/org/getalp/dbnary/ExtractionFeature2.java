@@ -19,10 +19,6 @@ public abstract class ExtractionFeature2 {
     this(feature, false);
   }
 
-  public boolean isHDT() {
-    return feature.equals(HDT);
-  }
-
   public boolean isExolex() {
     return exolex;
   }
@@ -61,10 +57,5 @@ public abstract class ExtractionFeature2 {
   public static final ExtractionFeature2 STATISTICS_EXOLEX = new ExtractionFeature2(STATISTICS, true) {};
   public static final Consumer<Set<ExtractionFeature2>> enableStatistics = s -> s.add(STATISTICS_ENDOLEX);
   public static final Consumer<Set<ExtractionFeature2>> enableStatisticsExolex = s -> s.add(STATISTICS_EXOLEX);
-
-  public static final ExtractionFeature2 HDT_ENDOLEX = new ExtractionFeature2(HDT) {};
-  public static final ExtractionFeature2 HDT_EXOLEX = new ExtractionFeature2(HDT, true) {};
-  public static final Consumer<Set<ExtractionFeature2>> enableHdt = s -> s.add(HDT_ENDOLEX);
-  public static final Consumer<Set<ExtractionFeature2>> enableHdtExolex = s -> s.add(HDT_EXOLEX);
 
 }
